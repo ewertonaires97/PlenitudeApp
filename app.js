@@ -3990,12 +3990,60 @@ inventoryList.addEventListener('click', async (event) => {
   if (moveButton) return openMovementForm(item);
   if (editButton) return openInventoryForm(item);
   if (deleteButton) {
-    if (!item || !window.confirm(`Excluir o item ${item.name}?`)) return;
-    const { error } = await supabaseClient.from('inventory_items').delete().eq('id', item.id);
-    if (error) {
-      setInventoryFeedback('Não foi possível excluir este item. Ele pode estar ligado a um serviço.', true);
+    if (!item) return;
+
+    const [{ count: movementCount, error: movementError }, { data: itemImages, error: imageError }] = await Promise.all([
+      supabaseClient.from('inventory_movements').select('id', { count: 'exact', head: true }).eq('inventory_item_id', item.id),
+      supabaseClient.from('inventory_images').select('storage_path').eq('inventory_item_id', item.id)
+    ]);
+    if (movementError || imageError) {
+      const error = movementError || imageError;
+      console.error('Não foi possível preparar a exclusão do item de estoque.', error);
+      setInventoryFeedback(error.code === '42501'
+        ? 'Você não tem permissão de estoque para excluir este item.'
+        : 'Não foi possível verificar o histórico e as imagens deste item. Tente novamente.', true);
       return;
     }
+
+    const hasMovements = (movementCount || 0) > 0;
+    const confirmationDetails = hasMovements
+      ? `\n\nEste item tem ${movementCount} ${movementCount === 1 ? 'movimentação' : 'movimentações'}. A exclusão apagará permanentemente o histórico de movimentações, os vínculos com serviços e categorias e as imagens.`
+      : '\n\nOs vínculos com serviços e categorias e as imagens também serão excluídos.';
+    if (!window.confirm(`Excluir o item ${item.name}?${confirmationDetails}`)) return;
+
+    const { data: deletedItems, error } = await supabaseClient
+      .from('inventory_items')
+      .delete()
+      .eq('id', item.id)
+      .select('id');
+    if (error) {
+      console.error('Não foi possível excluir o item de estoque.', error);
+      if (error.code === '42501' || /row-level security|permission denied/i.test(error.message || '')) {
+        setInventoryFeedback('Você não tem permissão de estoque para excluir este item.', true);
+      } else if (error.code === '23503') {
+        setInventoryFeedback('Não foi possível excluir o item porque ainda há movimentações ou outros registros vinculados.', true);
+      } else {
+        setInventoryFeedback('Não foi possível excluir o item. Tente novamente.', true);
+      }
+      return;
+    }
+    if (!deletedItems?.length) {
+      setInventoryFeedback('Você não tem permissão de estoque para excluir este item, ou ele já foi excluído.', true);
+      return;
+    }
+
+    if (itemImages?.length) {
+      const { error: storageError } = await supabaseClient.storage
+        .from('inventory-images')
+        .remove(itemImages.map((image) => image.storage_path));
+      if (storageError) {
+        console.error('O item foi excluído, mas não foi possível remover suas imagens do bucket inventory-images.', storageError);
+        await loadInventory();
+        setInventoryFeedback('Item excluído, mas não foi possível limpar todas as imagens armazenadas. Verifique o bucket inventory-images.', true);
+        return;
+      }
+    }
+
     await loadInventory();
     showToast('Item excluído');
   }
