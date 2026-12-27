@@ -357,3 +357,5 @@ Uma conta desativada continua conseguindo ler o próprio perfil — é o que per
 - `my_access()` é a única fonte da permissão do usuário logado. Se algum dia a lista que o navegador mostra divergir da que o banco aplica, é porque o `permissions.js` drifted, e não porque a pessoa tem outra regra.
 - A limpeza de políticas da 015 apaga **toda** política permissiva (`using (true)`) das tabelas listadas, e não só as conhecidas pelo nome. Foi preciso porque este banco criou a mesma política com nomes diferentes: `authenticated users can manage ceremonialistas` (espaços, 006/008) e `authenticated_users_can_manage_ceremonialistas` (sublinhados, 009), além de outras na 013. Um `DROP POLICY` pelo nome deixaria três delas valendo.
 - A trigger `handle_new_user` e a função `assert_access_change()` são substituídas pela 015. Se um dia mudar `profiles.role` ou `permissions`, atualize as duas.
+
+<!-- Ambiente de teste publicado pelo Worker plenitudeapp-teste a partir da branch teste. -->
