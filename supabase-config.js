@@ -6,6 +6,8 @@
 // é a RLS do Postgres, não o segredo da chave. Nunca coloque aqui a
 // `service_role`, que ignora a RLS.
 
+let supabaseClient = null;
+
 const productionConfig = {
   url: 'https://evhyshjxqnfbabraxafs.supabase.co',
   key: 'sb_publishable_voXbeFmyLAPxwzuvCfIwnA_9B1ktjT6',
@@ -28,7 +30,7 @@ window.plenitudeEnvironment = {
 
 if (isTestHost || isProductionHost) {
   const config = isTestHost ? testConfig : productionConfig;
-  const supabaseClient = window.supabase.createClient(config.url, config.key);
+  supabaseClient = window.supabase.createClient(config.url, config.key);
   window.plenitudeSupabase = supabaseClient;
 } else {
   window.plenitudeSupabase = null;
