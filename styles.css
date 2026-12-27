@@ -175,6 +175,11 @@ h1 span { color: var(--gold); }
 /* escurecido com blur, cartão central rolável. Existem duas cascas: */
 /* .service-panel (lista) e .client-panel/.client-form-panel (formulário). */
 .client-panel, .client-form-panel { position: fixed; z-index: 8; inset: 0; display: flex; justify-content: center; padding: 22px; overflow-y: auto; background: rgba(36, 56, 46, .55); backdrop-filter: blur(4px); }.client-panel[hidden], .client-form-panel[hidden] { display: none; }.client-panel-card, .client-form-card { width: min(100%, 480px); min-height: calc(100vh - 44px); margin: auto; padding: 25px 21px 92px; background: var(--paper); }.client-form-panel { z-index: 9; align-items: center; }.client-form-card { min-height: auto; padding-bottom: 28px; border-radius: 5px; }.client-panel-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "nav title tools" "actions actions actions"; align-items: start; gap: 10px 12px; margin-bottom: 21px; }.client-panel-header h2 { font-size: 25px; line-height: 1.15; overflow-wrap: anywhere; }
+/* Avisos, lembretes e sinal mantêm o topo estável ao abrir/trocar painéis,
+   mesmo quando o conteúdo é mais alto que a tela. A largura continua centrada
+   sem depender de margens verticais automáticas no contêiner rolável. */
+#notice-panel, #quote-reminder-panel, #quote-deposit-panel { align-items: flex-start; }
+#notice-panel > .client-form-card, #quote-reminder-panel > .client-form-card, #quote-deposit-panel > .client-form-card { width: min(100%, 480px); max-width: 100%; min-width: 0; margin: 0 auto; }
 /* Voltar e início à esquerda de todo cabeçalho de tela. O cabeçalho é um
    grid de duas linhas: a de cima tem voltar/início, o título e os botões de
    ícone; a de baixo, os botões de texto. O título é a única peça que cresce,
@@ -227,14 +232,13 @@ h1 span { color: var(--gold); }
 /* ==========================================================================
    BLOCO 17 — ESTOQUE E MOVIMENTAÇÕES (.inventory-*)
    ========================================================================== */
-/* Filtro de estoque baixo, linha de item com miniatura, saldo */
+/* Filtro de categoria, linha de item com miniatura, saldo */
 /* (inventory-balance) e o formulário de entrada/saída. */
-.inventory-filter-row { display: flex; justify-content: flex-end; margin: -5px 0 12px; }.inventory-low-filter { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }.inventory-low-filter input { accent-color: var(--gold); }.inventory-row .client-initial { color: var(--gold); background: #f0e2c8; }.inventory-row .client-initial svg { width: 17px; height: 17px; }.inventory-balance { margin-top: 5px; color: var(--moss) !important; font-size: 11px !important; font-weight: 700; }.inventory-balance.low { color: #a0483d !important; }.inventory-actions { align-self: center; }.movement-item-name { margin: -8px 0 17px; color: var(--moss); font-size: 12px; font-weight: 700; }.movement-select { width: 100%; min-height: 43px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: #fff; font: inherit; font-size: 12px; }.movement-select:focus { outline: 2px solid rgba(179, 138, 77, .2); }
+.inventory-filter-row { display: flex; justify-content: flex-end; margin: -5px 0 12px; }.inventory-filter-row .catalog-filter { width: 100%; }.inventory-row .client-initial { color: var(--gold); background: #f0e2c8; }.inventory-row .client-initial svg { width: 17px; height: 17px; }.inventory-balance { margin-top: 5px; color: var(--moss) !important; font-size: 11px !important; font-weight: 700; }.inventory-actions { align-self: center; }.movement-item-name { margin: -8px 0 17px; color: var(--moss); font-size: 12px; font-weight: 700; }.movement-select { width: 100%; min-height: 43px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: #fff; font: inherit; font-size: 12px; }.movement-select:focus { outline: 2px solid rgba(179, 138, 77, .2); }
 /* Aviso de item confirmado em algum evento: entra logo abaixo do saldo, no
    mesmo lugar em que o card de orçamento escreve local e data. O fundo é o
    creme da paleta e o texto é o tom do status inativo, o mesmo do
-   .service-status.inactive: o item não está sumindo, ele está reservado — por
-   isso a cor não é a do estoque baixo. */
+   .service-status.inactive: o item não está sumindo, ele está reservado. */
 .inventory-rental-alert { display: flex; align-items: flex-start; gap: 5px; margin-top: 7px; padding: 5px 7px; border-radius: 4px; color: #8b7450; background: var(--cream); font-size: 11px; line-height: 1.4; }
 .inventory-rental-alert svg { width: 13px; height: 13px; flex: 0 0 auto; margin-top: 1px; }
 .inventory-rental-alert span { min-width: 0; }
@@ -1619,7 +1623,7 @@ a:focus-visible,
 .client-action.quote-reminder-action:hover { color: var(--moss-deep); background: var(--cream); }
 .client-action-button.quote-reminder-action { border-color: var(--gold); color: #8b7450; background: #f1e6d1; }
 .client-action-button.quote-reminder-action:hover { border-color: var(--gold); background: #eadcc2; }
-.quote-reminder-card { display: grid; gap: 12px; padding: 13px 11px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 4px; background: #fff; }
+.quote-reminder-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; padding: 13px 11px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 4px; background: #fff; }
 .quote-reminder-head { display: flex; align-items: center; gap: 11px; }
 .quote-reminder-preview { max-height: 212px; margin: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: var(--cream); font-family: inherit; font-size: 11px; font-weight: 400; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; }
 .quote-reminder-actions { display: grid; gap: 8px; }
@@ -1660,12 +1664,12 @@ a:focus-visible,
    com o mesmo z-index da central, o DOM decide quem ganha, e o card de quem
    ficaria por baixo é o que o botão do aviso acabou de mandar abrir. */
 #notice-panel { z-index: 7; }
-.notice-list { display: grid; gap: 7px; }
+.notice-list { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 7px; }
 .notice-group { display: flex; align-items: center; gap: 7px; margin: 8px 0 1px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .notice-group svg { width: 14px; height: 14px; color: var(--gold); }
 .notice-group.is-critical { color: #a0483d; }
 .notice-group.is-critical svg { color: #a0483d; }
-.notice-row { display: flex; align-items: center; gap: 12px; padding: 11px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 4px; background: #fff; }
+.notice-row { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 11px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 4px; background: #fff; }
 .notice-row.is-critical { border-left-color: #a0483d; }
 .notice-icon { display: grid; flex: 0 0 auto; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--gold); background: var(--cream); }
 .notice-row.is-critical .notice-icon { color: #a0483d; background: #f7ece9; }
@@ -1673,7 +1677,7 @@ a:focus-visible,
 .notice-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
 .notice-copy strong { overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .notice-row.is-critical .notice-copy strong { color: #a0483d; }
-.notice-copy span { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.notice-copy span { overflow-wrap: anywhere; color: var(--muted); font-size: 12px; line-height: 1.4; }
 .notice-row .client-action-button { flex: 0 0 auto; padding: 7px 11px; font-size: 12px; }
 /* ==========================================================================
    BLOCO 56 — BARRA DE LEMBRETES DE COBRANÇA

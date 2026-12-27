@@ -44,9 +44,9 @@ insert into public.menu_services (menu_id, service_id, sort_order) values
   ('f4200000-0000-4000-8000-000000000001', 'f4100000-0000-4000-8000-000000000001', 0),
   ('f4200000-0000-4000-8000-000000000002', 'f4100000-0000-4000-8000-000000000002', 0);
 
-insert into public.inventory_items (id, name, description, unit, quantity, minimum_quantity) values
-  ('f4300000-0000-4000-8000-000000000001', 'Item Exemplo - Vaso de mesa', 'PLENITUDE_SEED_TESTE - item fictício', 'unidade', 24, 6),
-  ('f4300000-0000-4000-8000-000000000002', 'Item Exemplo - Toalha', 'PLENITUDE_SEED_TESTE - item fictício', 'unidade', 18, 5);
+insert into public.inventory_items (id, name, description, unit, quantity) values
+  ('f4300000-0000-4000-8000-000000000001', 'Item Exemplo - Vaso de mesa', 'PLENITUDE_SEED_TESTE - item fictício', 'unidade', 24),
+  ('f4300000-0000-4000-8000-000000000002', 'Item Exemplo - Toalha', 'PLENITUDE_SEED_TESTE - item fictício', 'unidade', 18);
 
 insert into public.inventory_movements (inventory_item_id, movement_type, quantity, notes) values
   ('f4300000-0000-4000-8000-000000000001', 'in', 24, 'PLENITUDE_SEED_TESTE - entrada fictícia'),

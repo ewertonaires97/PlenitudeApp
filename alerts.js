@@ -15,10 +15,9 @@
 /* e o contador passaria a avisar de um problema que ninguém mais tem.        */
 /*                                                                           */
 /* Uma fonte se registra com uma permissão e uma função que devolve os        */
-/* avisos. Quem registra é o módulo dono do dado: os orçamentos e o estoque    */
-/* saem do app.js, os convidados e o roteiro saem do events.js. Assim a      */
-/* central não precisa saber nada sobre orçamento, sinal ou convidado, e     */
-/* cada módulo continua sendo o único dono da regra do seu recorte.          */
+/* avisos. Cada módulo conhece a regra dos próprios dados: app.js registra    */
+/* orçamentos, events.js registra convidados e roteiro. Assim a central não   */
+/* precisa conhecer as regras de orçamento, sinal ou convidado.               */
 /* ========================================================================== */
 (function () {
   'use strict';
@@ -34,7 +33,7 @@
   const RANK = { critical: 0, warn: 1 };
 
   // A central lê direto do banco o que não está em memória em nenhum módulo
-  // (convidados e itens de estoque só são carregados quando a tela deles abre).
+  // (convidados só são carregados quando a tela deles abre).
   // O intervalo evita que duas fontes asking ao mesmo tempo virem duas
   // consultas; o realtime ainda força a recarga quando algo muda de verdade.
   const REFRESH_TTL_MS = 10000;
@@ -133,53 +132,6 @@
   }
 
   /* ========================================================================== */
-  /* ESTOQUE ABAIXO DO MÍNIMO                                                  */
-  /* O item some da lista quando alguém repõe, então não há nada para          */
-  /* marcar como resolvido. A consulta é estreita de propósito: só as colunas   */
-  /* do recorte, e não a lista com imagem e categoria que a tela de Estoque     */
-  /* carrega. É a única leitura da central que não vem de um módulo, porque o   */
-  /* item só existe em memória enquanto a tela dele estiver aberta.             */
-  /* ========================================================================== */
-  let stockCache = { at: 0, generation: -1, alerts: [] };
-
-  async function collectLowStock() {
-    const sb = getSupabase();
-    if (!sb) return [];
-    if (stockCache.generation === generation && Date.now() - stockCache.at < REFRESH_TTL_MS) return stockCache.alerts;
-
-    const { data, error } = await sb
-      .from('inventory_items')
-      .select('id, name, unit, quantity, minimum_quantity')
-      .eq('active', true);
-    // Falhou: não guarda o resultado, para a próxima passagem tentar de novo em
-    // vez de repetir o vazio por todo o intervalo.
-    if (error) return [];
-
-    const low = (data || []).filter((item) => Number(item.minimum_quantity) > 0 && Number(item.quantity) <= Number(item.minimum_quantity));
-    // Vários itens viram um aviso só. Trinta itens abaixo do mínimo são um
-    // problema de compra, e trinta linhas na central só fariam o sino
-    // parecer piegas.
-    const alerts = low.length ? [{
-      id: `estoque:${low.length}`,
-      severity: 'warn',
-      icon: 'boxes',
-      title: low.length === 1 ? '1 item abaixo do estoque mínimo' : `${low.length} itens abaixo do estoque mínimo`,
-      detail: low.slice(0, 3).map((item) => `${item.name} · ${item.quantity}/${item.minimum_quantity} ${item.unit}`).join(' · '),
-      action: { label: 'Ver estoque', run: () => window.plenitudeApp?.openInventory?.({ lowOnly: true }) }
-    }] : [];
-
-    stockCache = { at: Date.now(), generation, alerts };
-    return alerts;
-  }
-
-  register({
-    id: 'estoque',
-    label: 'Estoque',
-    permissions: ['estoque'],
-    collect: collectLowStock
-  });
-
-  /* ========================================================================== */
   /* CONVIDADOS SEM CONFIRMAR                                                  */
   /* O evento é o que dá o prazo: um convidado pendente de um evento que       */
   /* acontece hoje é uma mesa sem confirmar amanhã. Antes disso é só uma       */
@@ -257,7 +209,7 @@
         return Array.isArray(alerts) ? alerts.filter(Boolean) : [];
       } catch (error) {
         // Uma fonte que falha não pode derrubar as outras: perder o aviso de
-        // estoque é ruim, perder também o de sinal seria uma cobrança perdida.
+        // convidados é ruim, perder também o de sinal seria uma cobrança perdida.
         console.error(`[Avisos] Falha ao colher "${source.id}":`, error);
         return [];
       }
@@ -299,7 +251,7 @@
         : '';
     }
     if (!alerts.length) {
-      panelList.innerHTML = '<div class="empty-clients">Nada pendente. Sinal recebido, estoque acima do mínimo e todo convidado do evento desta semana respondeu.</div>';
+      panelList.innerHTML = '<div class="empty-clients">Nada pendente. O sinal foi recebido e todo convidado do evento desta semana respondeu.</div>';
       return;
     }
 
@@ -376,8 +328,8 @@
     renderPanel(collected);
     if (window.lucide?.createIcons) window.lucide.createIcons();
     // Pode haver algo novo desde a última passagem — outro usuário marcou um
-    // convidado, o item de estoque foi reposto — e abrir a central com o número
-    // velho seria pior do que esperar meio segundo pela lista certa.
+    // convidado, por exemplo — e abrir a central com o número velho seria pior
+    // do que esperar meio segundo pela lista certa.
     refresh({ force: true });
   }
 

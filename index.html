@@ -233,7 +233,6 @@
           <select class="catalog-filter" id="inventory-category-filter" aria-label="Filtrar por categoria">
             <option value="">Todas as categorias</option>
           </select>
-          <label class="inventory-low-filter"><input id="inventory-low-only" type="checkbox" /> Mostrar estoque baixo</label>
         </div>
         <p class="client-feedback" id="inventory-feedback" role="status"></p>
         <div class="client-list" id="inventory-list"></div>
@@ -271,9 +270,6 @@
         </fieldset>
         <label for="inventory-quantity">Quantidade atual</label>
         <input id="inventory-quantity" type="number" min="0" step="0.01" placeholder="0" required />
-        <label for="inventory-minimum">Estoque mínimo</label>
-        <input id="inventory-minimum" type="number" min="0" step="0.01" placeholder="0" required />
-        <span class="field-hint inventory-minimum-hint">Limite de alerta: quando o saldo chegar neste número ou ficar abaixo, o item será marcado como estoque baixo. Use 0 para não gerar alerta.</span>
         <label for="inventory-description">Descrição</label>
         <textarea id="inventory-description" rows="3" placeholder="Detalhes, cor, tamanho ou localização"></textarea>
         <label for="inventory-images">Imagens do item</label>
@@ -665,7 +661,7 @@
           </div>
           <button class="icon-button" type="button" data-close-quote-reminders aria-label="Fechar lembretes"><i data-lucide="x"></i></button>
         </header>
-        <p class="field-hint">Propostas enviadas com o sinal em aberto, vencendo ou já vencidas. A mensagem diz o prazo em que a proposta está e avisa que, sem o pagamento, o evento não pode ser confirmado. O WhatsApp abre a conversa com o cliente sem digitar nada: a mensagem fica à vista para conferir, copiar ou editar antes de enviar. Cada cartão tem o botão para escrever uma mensagem só para aquele cliente.</p>
+        <p class="field-hint">Propostas enviadas com o sinal em aberto, vencendo ou já vencidas. A mensagem diz o prazo em que a proposta está e avisa que, sem o pagamento, o evento não pode ser confirmado. O WhatsApp abre a conversa com a mensagem pronta para conferir e enviar. Só marque como enviada depois de enviá-la; cada cartão permite escrever uma mensagem só para aquele cliente.</p>
         <div class="quote-reminder-toolbar">
           <button class="client-action-button quote-reminder-action" type="button" data-toggle-quote-template><i data-lucide="text-cursor-input"></i><span>Editar a mensagem padrão</span></button>
         </div>
@@ -683,6 +679,7 @@
           </div>
         </div>
         <p class="client-form-feedback" id="quote-reminder-feedback" role="alert"></p>
+        <button class="client-action-button" type="button" data-quote-reminder-undo hidden><i data-lucide="undo-2"></i><span>Desfazer e reabrir o lembrete</span></button>
         <div class="client-list" id="quote-reminder-list"></div>
         <button class="login-button" type="button" data-close-quote-reminders><span>Voltar aos orçamentos</span><i data-lucide="check"></i></button>
       </div>
@@ -696,7 +693,7 @@
           </div>
           <button class="icon-button" type="button" data-close-notices aria-label="Fechar avisos"><i data-lucide="x"></i></button>
         </header>
-        <p class="field-hint">O que pede uma decisão agora. Tudo aqui sai da lista sozinho quando o assunto é resolvido — receber o sinal, repor o item, o convidado confirmar.</p>
+        <p class="field-hint">O que pede uma decisão agora. Tudo aqui sai da lista sozinho quando o assunto é resolvido — receber o sinal ou o convidado confirmar.</p>
         <p class="client-form-feedback" id="notice-summary" role="status"></p>
         <div class="notice-list" id="notice-list"></div>
         <button class="login-button" type="button" data-close-notices><span>Voltar</span><i data-lucide="check"></i></button>

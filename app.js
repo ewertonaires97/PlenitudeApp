@@ -123,7 +123,6 @@ const inventoryCategoryFeedback = document.querySelector('#inventory-category-fe
 const inventoryPanel = document.querySelector('#inventory-panel');
 const inventoryList = document.querySelector('#inventory-list');
 const inventorySearch = document.querySelector('#inventory-search');
-const inventoryLowOnly = document.querySelector('#inventory-low-only');
 const inventoryCategoryFilter = document.querySelector('#inventory-category-filter');
 const inventoryCategoryOptions = document.querySelector('#inventory-category-options');
 const inventoryImageInput = document.querySelector('#inventory-images');
@@ -1802,14 +1801,6 @@ function setInventoryFeedback(message, isError = false) {
 /* contra o que existe e grava a linha de histórico na mesma transação. Nenhuma */
 /* tela escreve quantity direto.                                               */
 /* ========================================================================== */
-// Estoque baixo é "chegou no mínimo", e o mínimo zero significa que o item não
-// tem mínimo nenhum. Um item com minimum_quantity = 0 nunca entra na lista de
-// baixa, mesmo com saldo zerado — do contrário todo item sem controle passaria
-// a ser um aviso permanente no sino.
-function inventoryIsLow(item) {
-  return Number(item.minimum_quantity) > 0 && Number(item.quantity) <= Number(item.minimum_quantity);
-}
-
 // ========================================================================== */
 /* ALERTA DE ITEM ALUGADO                                                     */
 /* ========================================================================== */
@@ -1925,9 +1916,8 @@ function inventoryRentalNotice(item) {
   return `<span class="inventory-rental-alert"><i data-lucide="calendar-check"></i><span>Confirmado para <strong>${escapeHTML(next.eventName)}</strong> · ${formatDateBR(next.eventDate)}${extra}</span></span>`;
 }
 
-// Os três filtros do estoque: busca, categoria e "só o que está baixo". A busca
-// varre todos os campos do item em vez de só o nome, porque quem procura por
-// "copo" pode estar procurando na descrição e não no título.
+// A busca varre todos os campos do item em vez de só o nome, porque quem procura
+// por "copo" pode estar procurando na descrição e não no título.
 function renderInventory() {
   const searchTerm = inventorySearch.value.trim().toLowerCase();
   const selectedCategoryId = inventoryCategoryFilter.value;
@@ -1935,11 +1925,11 @@ function renderInventory() {
     const searchableContent = Object.values(item).map((value) => String(value ?? '')).join(' ').toLowerCase();
     const matchesSearch = searchableContent.includes(searchTerm);
     const matchesCategory = !selectedCategoryId || item.categoryIds.includes(selectedCategoryId);
-    return matchesSearch && matchesCategory && (!inventoryLowOnly.checked || inventoryIsLow(item));
+    return matchesSearch && matchesCategory;
   });
 
   if (!visibleItems.length) {
-    inventoryList.innerHTML = `<div class="empty-clients">${searchTerm || inventoryLowOnly.checked ? 'Nenhum item encontrado para esse filtro.' : 'Ainda não há itens cadastrados.'}</div>`;
+    inventoryList.innerHTML = `<div class="empty-clients">${searchTerm ? 'Nenhum item encontrado para esse filtro.' : 'Ainda não há itens cadastrados.'}</div>`;
     return;
   }
 
@@ -1948,7 +1938,7 @@ function renderInventory() {
       ${item.imageUrls.length ? `<button class="visual-card-hero" type="button" data-view-image="${escapeHTML(item.imageUrls[0])}" aria-label="Ver imagem de ${escapeHTML(item.name)}"><img src="${escapeHTML(item.imageUrls[0])}" alt="${escapeHTML(item.name)}" /></button>` : '<div class="visual-card-hero visual-card-placeholder"><i data-lucide="box"></i><span>Sem imagem</span></div>'}
       <div class="visual-card-body"><div class="visual-card-heading"><div><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(item.description || item.unit)}</span></div><span class="service-status${item.active ? '' : ' inactive'}">${item.active ? 'Disponível' : 'Inativo'}</span></div>
         ${item.categoryNames.length ? `<span class="service-menus">${escapeHTML(item.categoryNames.join(' · '))}</span>` : ''}
-        <span class="inventory-balance ${inventoryIsLow(item) ? 'low' : ''}">${item.quantity} ${escapeHTML(item.unit)}${inventoryIsLow(item) ? ' · estoque baixo' : ''}</span>
+        <span class="inventory-balance">${item.quantity} ${escapeHTML(item.unit)}</span>
         ${inventoryRentalNotice(item)}
         ${item.imageUrls.length > 1 ? `<div class="visual-card-thumbs">${item.imageUrls.slice(1, 4).map((url) => `<button type="button" data-view-image="${escapeHTML(url)}" aria-label="Ver imagem do item"><img src="${escapeHTML(url)}" alt="" /></button>`).join('')}</div>` : ''}
       <div class="visual-card-actions">
@@ -1974,7 +1964,7 @@ function renderInventory() {
 // mensagens muito diferentes para quem está preenchendo o formulário.
 async function loadInventoryItems() {
   const [itemsResult, imagesResult, categoriesResult, linksResult] = await Promise.all([
-    supabaseClient.from('inventory_items').select('id, name, description, unit, quantity, minimum_quantity, active, created_at').order('name'),
+    supabaseClient.from('inventory_items').select('id, name, description, unit, quantity, active, created_at').order('name'),
     supabaseClient.from('inventory_images').select('id, inventory_item_id, storage_path, public_url, sort_order').order('sort_order'),
     supabaseClient.from('inventory_categories').select('id, name').order('name'),
     supabaseClient.from('inventory_category_links').select('inventory_item_id, category_id')
@@ -2012,20 +2002,15 @@ async function loadInventory() {
   }
   renderInventoryCategoryFilter();
   await loadInventoryRentals();
-  const lowCount = inventoryItems.filter(inventoryIsLow).length;
   const rentedCount = inventoryRentals.size;
-  setInventoryFeedback(`${inventoryItems.length} ${inventoryItems.length === 1 ? 'item cadastrado' : 'itens cadastrados'}${lowCount ? ` · ${lowCount} com estoque baixo` : ''}${rentedCount ? ` · ${rentedCount} ${rentedCount === 1 ? 'confirmado em evento' : 'confirmados em evento'}` : ''}`);
+  setInventoryFeedback(`${inventoryItems.length} ${inventoryItems.length === 1 ? 'item cadastrado' : 'itens cadastrados'}${rentedCount ? ` · ${rentedCount} ${rentedCount === 1 ? 'confirmado em evento' : 'confirmados em evento'}` : ''}`);
   renderInventory();
 }
 
-// `lowOnly` é o que o aviso de estoque usa: quem clica nele quer ver os itens
-// abaixo do mínimo, e não a lista inteira com o filtro já marcado esperando
-// alguém notar que ele existe.
-function openInventory(options = {}) {
+function openInventory() {
   if (!permitir('estoque')) return;
   inventoryPanel.hidden = false;
   inventorySearch.value = '';
-  inventoryLowOnly.checked = Boolean(options.lowOnly);
   loadInventory();
 }
 
@@ -2076,7 +2061,6 @@ function openInventoryForm(item = null) {
   document.querySelector('#inventory-name').value = item?.name || '';
   document.querySelector('#inventory-unit').value = item?.unit || 'unidade';
   document.querySelector('#inventory-quantity').value = item?.quantity ?? '';
-  document.querySelector('#inventory-minimum').value = item?.minimum_quantity ?? 0;
   document.querySelector('#inventory-description').value = item?.description || '';
   document.querySelector('#inventory-active').checked = item?.active ?? true;
   inventoryFormTitle.textContent = item?.id ? 'Editar item' : 'Novo item';
@@ -2098,17 +2082,13 @@ function openMovementForm(item) {
   movementFormPanel.hidden = false;
 }
 
-// O wrapper existe porque o listener passa o evento de clique para o
-// handler, e um MouseEvent lido como `options` transformaria qualquer coisa
-// nele em lowOnly.
-document.querySelector('[data-open-inventory]').addEventListener('click', () => openInventory());
+document.querySelector('[data-open-inventory]').addEventListener('click', openInventory);
 document.querySelector('[data-open-inventory-categories]').addEventListener('click', openInventoryCategories);
 document.querySelector('[data-close-inventory]').addEventListener('click', () => { inventoryPanel.hidden = true; });
 document.querySelector('[data-new-inventory]').addEventListener('click', () => openInventoryForm());
 document.querySelector('[data-close-inventory-form]').addEventListener('click', () => { inventoryFormPanel.hidden = true; });
 document.querySelector('[data-close-movement-form]').addEventListener('click', () => { movementFormPanel.hidden = true; });
 inventorySearch.addEventListener('input', renderInventory);
-inventoryLowOnly.addEventListener('change', renderInventory);
 inventoryCategoryFilter.addEventListener('change', renderInventory);
 
 // Filtro de categoria do estoque, com o mesmo cuidado de preservar a seleção do
@@ -2313,7 +2293,7 @@ async function openDetail(type, id) {
     // explica por que o item está na lista de materiais de algum serviço.
     const usedBy = serviceIdsForItem(item.id).map((serviceId) => services.find((service) => service.id === serviceId)).filter(Boolean);
     const usedByLine = detailRow('Usado em serviços', usedBy.map((service) => service.name).join(' · ') || 'Nenhum');
-    content = renderDetailImages(item.imageUrls, item.name) + `<div class="detail-summary"><span class="detail-icon"><i data-lucide="box"></i></span><div><strong>${escapeHTML(item.name)}</strong><span>${item.active ? 'Disponível para uso' : 'Item inativo'}</span></div></div>${detailRow('Quantidade atual', `${item.quantity} ${item.unit}`)}${detailRow('Estoque mínimo', `${item.minimum_quantity} ${item.unit}`)}${detailRow('Categorias', item.categoryNames.join(' · '))}${usedByLine}${rentalsBox}${detailRow('Descrição', item.description)}`;
+    content = renderDetailImages(item.imageUrls, item.name) + `<div class="detail-summary"><span class="detail-icon"><i data-lucide="box"></i></span><div><strong>${escapeHTML(item.name)}</strong><span>${item.active ? 'Disponível para uso' : 'Item inativo'}</span></div></div>${detailRow('Quantidade atual', `${item.quantity} ${item.unit}`)}${detailRow('Categorias', item.categoryNames.join(' · '))}${usedByLine}${rentalsBox}${detailRow('Descrição', item.description)}`;
   } else if (type === 'category') {
     const category = menuCategories.find((item) => item.id === id);
     if (!category) return;
@@ -2936,7 +2916,12 @@ quoteSavedPanel.addEventListener('click', (event) => {
   if (event.target.closest('[data-quote-pdf]')) printQuotePdf(quoteSavedId);
   if (event.target.closest('[data-quote-whatsapp]')) sendQuoteOnWhatsapp(quoteSavedId);
   if (event.target.closest('[data-quote-share]')) shareQuote(quoteSavedId);
-  if (event.target.closest('[data-quote-deposit]')) openQuoteDepositPanel(quoteSavedId);
+  if (event.target.closest('[data-quote-deposit]')) {
+    const quoteId = quoteSavedId;
+    quoteSavedPanel.hidden = true;
+    quoteSavedId = '';
+    openQuoteDepositPanel(quoteId);
+  }
 });
 
 // O botão de sinal só aparece onde faz sentido: quando existe valor a cobrar e
@@ -3104,6 +3089,8 @@ const QUOTE_REMINDER_TEMPLATE_KEY = 'expiry_reminder';
 const quoteReminderPanel = document.querySelector('#quote-reminder-panel');
 const quoteReminderList = document.querySelector('#quote-reminder-list');
 const quoteReminderFeedback = document.querySelector('#quote-reminder-feedback');
+const quoteReminderUndoButton = document.querySelector('[data-quote-reminder-undo]');
+let quoteReminderUndoQuoteId = '';
 const quoteReminderCount = document.querySelector('#quote-reminder-count');
 const quoteReminderButtons = document.querySelectorAll('[data-open-quote-reminders]');
 const quoteReminderToolbarButtons = document.querySelectorAll('.quote-reminder-button');
@@ -3293,7 +3280,11 @@ async function loadQuoteMessageTemplates() {
   quoteMessageTemplates = data || [];
 }
 
-function setQuoteReminderFeedback(message, isError = false) {
+function setQuoteReminderFeedback(message, isError = false, canUndo = null) {
+  if (canUndo !== null) {
+    if (!canUndo) quoteReminderUndoQuoteId = '';
+    if (quoteReminderUndoButton) quoteReminderUndoButton.hidden = !canUndo;
+  }
   if (quoteReminderPanel && !quoteReminderPanel.hidden) {
     quoteReminderFeedback.textContent = message;
     quoteReminderFeedback.style.color = isError ? '#a0483d' : '';
@@ -3443,35 +3434,107 @@ function checkQuoteDeadlineRollover() {
 // lista por lugar daria duas chances de o número estar errado.
 function openQuoteReminders() {
   if (!permitir('orcamentos') || !quoteReminderPanel) return;
-  quoteReminderFeedback.textContent = '';
+  quoteReminderFeedback.textContent = quoteReminderUndoQuoteId ? 'Cobrança marcada como enviada.' : '';
   quoteReminderFeedback.style.color = '';
+  if (quoteReminderUndoButton) quoteReminderUndoButton.hidden = !quoteReminderUndoQuoteId;
   quoteReminderPanel.hidden = false;
   renderQuoteReminders();
 }
 
+let pendingQuoteReminderId = '';
+let quoteReminderPageWasLeft = false;
+let quoteReminderReady = false;
+
+async function markQuoteExpiryReminderSent(quoteId) {
+  const { error } = await supabaseClient.from('quotes')
+    .update({ expiry_reminder_sent_at: new Date().toISOString() })
+    .eq('id', quoteId);
+  if (error) {
+    setQuoteReminderFeedback(`A cobrança foi aberta, mas não foi possível registrar o envio: ${error.message}`, true);
+    return;
+  }
+  await loadQuotes();
+  quoteReminderUndoQuoteId = quoteId;
+  setQuoteReminderFeedback('Cobrança marcada como enviada.', false, true);
+}
+
+async function handleQuoteReminderReturn() {
+  if (!pendingQuoteReminderId || !quoteReminderReady || !quoteReminderPageWasLeft || document.visibilityState === 'hidden' || !document.hasFocus()) return;
+  const quoteId = pendingQuoteReminderId;
+  pendingQuoteReminderId = '';
+  quoteReminderPageWasLeft = false;
+  quoteReminderReady = false;
+  if (window.confirm('Você enviou a cobrança pelo WhatsApp?')) {
+    await markQuoteExpiryReminderSent(quoteId);
+  } else {
+    setQuoteReminderFeedback('O lembrete continua aberto para você tentar novamente.');
+  }
+}
+
+window.addEventListener('blur', () => {
+  if (pendingQuoteReminderId) quoteReminderPageWasLeft = true;
+});
+window.addEventListener('focus', handleQuoteReminderReturn);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') handleQuoteReminderReturn();
+});
+
 async function sendQuoteExpiryReminder(quoteId) {
+  if (pendingQuoteReminderId) {
+    setQuoteReminderFeedback('Confirme a cobrança aberta antes de iniciar outra.');
+    return;
+  }
+  const whatsappWindow = window.open('about:blank', '_blank');
+  if (!whatsappWindow) {
+    setQuoteReminderFeedback('Permita a abertura de janelas para iniciar a cobrança pelo WhatsApp.', true);
+    return;
+  }
+  whatsappWindow.opener = null;
+  pendingQuoteReminderId = quoteId;
+  quoteReminderPageWasLeft = false;
+  quoteReminderReady = false;
   try {
     const quote = await loadQuoteForReminder(quoteId);
     const number = whatsappNumber(quote.clients?.whatsapp);
     if (!number) {
+      pendingQuoteReminderId = '';
+      quoteReminderReady = false;
+      whatsappWindow.close();
       setQuoteReminderFeedback('Cadastre o WhatsApp do cliente para enviar o lembrete.');
       return;
     }
-    window.open(`https://wa.me/${number}`, '_blank', 'noopener,noreferrer');
-    // O carimbo vem depois de abrir o WhatsApp, nunca antes: se a gravação
-    // falhar, o lembrete continua na lista e é possível tentar de novo, o que é
-    // melhor do que perdê-lo sem que ele tenha saído.
-    const { error } = await supabaseClient.from('quotes').update({ expiry_reminder_sent_at: new Date().toISOString() }).eq('id', quoteId);
-    if (error) {
-      setQuoteReminderFeedback(`O lembreite foi aberto, mas não foi possível registrar o envio: ${error.message}`, true);
-      return;
-    }
-    await loadQuotes();
-    setQuoteReminderFeedback('Lembrete enviado. Ele não volta para esta lista até a validade mudar.');
+    const message = encodeURIComponent(quoteExpiryReminderText(quote));
+    whatsappWindow.location.href = `https://wa.me/${number}?text=${message}`;
+    quoteReminderReady = true;
+    setQuoteReminderFeedback('Envie a mensagem no WhatsApp. Ao voltar, confirme se a cobrança foi enviada.');
   } catch (error) {
+    pendingQuoteReminderId = '';
+    quoteReminderReady = false;
+    whatsappWindow.close();
     setQuoteReminderFeedback(`Não foi possível preparar o lembrete: ${error.message}`, true);
   }
 }
+
+async function reopenQuoteExpiryReminder(quoteId) {
+  const { error } = await supabaseClient.from('quotes')
+    .update({ expiry_reminder_sent_at: null })
+    .eq('id', quoteId);
+  if (error) {
+    setQuoteReminderFeedback(`Não foi possível reabrir o lembrete: ${error.message}`, true, true);
+    return;
+  }
+  await loadQuotes();
+  setQuoteReminderFeedback('Lembrete reaberto.', false, false);
+}
+
+quoteReminderUndoButton?.addEventListener('click', async () => {
+  const quoteId = quoteReminderUndoQuoteId;
+  if (!quoteId) {
+    setQuoteReminderFeedback('Não foi possível localizar a cobrança enviada.', true);
+    return;
+  }
+  await reopenQuoteExpiryReminder(quoteId);
+});
 
 // Copiar é o caminho para quem não tem WhatsApp cadastrado: o cartão avisa que o
 // cliente não tem número e o texto sai pronto para outro canal. Não registra o
@@ -3891,7 +3954,6 @@ inventoryForm.addEventListener('submit', async (event) => {
     name: document.querySelector('#inventory-name').value.trim(),
     unit: document.querySelector('#inventory-unit').value.trim(),
     quantity: Number(document.querySelector('#inventory-quantity').value),
-    minimum_quantity: Number(document.querySelector('#inventory-minimum').value),
     description: document.querySelector('#inventory-description').value.trim() || null,
     active: document.querySelector('#inventory-active').checked
   };
@@ -3953,7 +4015,7 @@ movementType.addEventListener('change', () => {
 // A movimentação é uma função do banco porque precisa validar a saída contra o
 // saldo e repor a quantidade dentro da mesma transação. Escrever direto em
 // inventory_items deixaria a quantidade e a linha de histórico divergirem se a
-// segunda etapa falhasse, e o estoque baixo do sino passaria a mentir.
+// segunda etapa falhasse.
 movementForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const saveButton = movementForm.querySelector('button[type="submit"]');
@@ -4071,7 +4133,7 @@ window.plenitudeApp = {
     loadQuotes,
     loadQuoteReferences,
     // A central de avisos precisa abrir a tela que o aviso resolve, e ela não
-    // conhece o formulário de movimentação nem o filtro de estoque baixo.
+    // conhece o formulário de movimentação.
     openInventory,
     openQuotes,
     openQuoteReminders,
