@@ -22,11 +22,17 @@ O controle de acesso por permissões é uma migration separada, a [015](supabase
 3. Crie os usuários em **Authentication > Users**.
 4. Não publique a `service_role` key no frontend. A integração usará apenas a URL do projeto e a chave pública `anon`.
 
-O frontend já possui a conexão pública inicial em [supabase-config.js](supabase-config.js), usando a URL do projeto e a chave `publishable`. A autenticação e os módulos ainda serão implementados nas próximas etapas.
+O frontend escolhe a URL e a chave publicável em [supabase-config.js](supabase-config.js) pelo hostname. Endereços de teste usam somente o projeto Supabase de teste, produção usa somente o projeto de produção e hosts desconhecidos não criam conexão.
 
-### Deploy no Netlify
+### Ambientes e deploy
 
-O arquivo [netlify.toml](netlify.toml) configura a raiz do repositório como pasta publicada. No Netlify, use **Build command** vazio e **Publish directory** como `.`. Depois de enviar este arquivo ao GitHub, acione um novo deploy em **Deploys > Trigger deploy > Deploy site**.
+O deploy é feito pelo GitHub para **Cloudflare Workers**. A branch `main` publica em [plenitudeapp.ewertonaires97.workers.dev](https://plenitudeapp.ewertonaires97.workers.dev) e usa o Supabase de produção. A branch `teste` publica em [plenitudeapp-teste.ewertonaires97.workers.dev](https://plenitudeapp-teste.ewertonaires97.workers.dev) e usa um projeto Supabase separado, exclusivo para testes. `localhost`, `127.0.0.1` e endereços de Codespaces terminados em `.app.github.dev` também usam o banco de teste. Qualquer outro host é recusado sem criar cliente Supabase.
+
+Fluxo de trabalho: faça as alterações na branch `teste`, valide-as no Worker e no banco de teste e, depois da aprovação, integre `teste` à `main` para publicar em produção. Para migrations aplicáveis aos dois ambientes, aplique e valide primeiro no Supabase de teste e só depois no de produção. A chave usada no frontend é publicável; nunca inclua uma chave `service_role` ou secreta.
+
+O arquivo residual `netlify.toml` não participa do deploy e deve ser ignorado. As migrations `007_ceremonial_staff.sql` e `008_ceremonialistas_table.sql` duplicam a `006_ceremonial_staff.sql`; não são necessárias quando a 006 já foi aplicada. A migration `024_quote_expiry_notification.sql` (email/Resend) não deve ser executada no ambiente de teste.
+
+Para recriar os registros fictícios no banco de teste, execute [supabase/seed-teste.sql](supabase/seed-teste.sql) pelo SQL Editor **somente no projeto de teste**. É um seed, não uma migration; pode ser repetido e remove apenas os registros marcados por ele, sem tocar em usuários ou perfis.
 
 ### Cardápios
 
@@ -83,7 +89,7 @@ No formulário de serviço, os cardápios marcados são os que aquele serviço i
     ```sql
     select vault.create_secret('re_sua_chave_resend', 'quote_expiry_resend_api_key');
     select vault.create_secret('Plenitude <avisos@seudominio.com>', 'quote_expiry_from');
-    select vault.create_secret('https://seu-app.netlify.app', 'quote_expiry_app_url');
+    select vault.create_secret('https://seu-app.ewertonaires97.workers.dev', 'quote_expiry_app_url');
     ```
     - A chave do Resend (`re_...`) vem do painel do [Resend](https://resend.com) — plano grátis permite 100 emails/dia.
     - O remetente precisa ser um domínio verificado no Resend.
@@ -217,7 +223,7 @@ Uma consequência que vale para qualquer tela com camadas: `history.go(-n)` de *
 
 ### Instalar como PWA
 
-O app agora possui [manifest.webmanifest](manifest.webmanifest), [sw.js](sw.js) e ícones em [icons](icons). Depois do deploy no Netlify:
+O app agora possui [manifest.webmanifest](manifest.webmanifest), [sw.js](sw.js) e ícones em [icons](icons). Depois do deploy no Cloudflare Workers:
 
 1. Abra o endereço HTTPS do app no Google Chrome do celular.
 2. Abra o menu de três pontos.
@@ -273,14 +279,14 @@ O login em si é configurado fora do código, em dois lugares:
 
    | Campo | O que colocar |
    |---|---|
-   | **Site URL** | `https://seu-site.netlify.app` |
-   | **Redirect URLs** | `https://seu-site.netlify.app/**` |
+   | **Site URL** | `https://plenitudeapp.ewertonaires97.workers.dev` |
+   | **Redirect URLs** | `https://plenitudeapp.ewertonaires97.workers.dev/**`<br>`https://plenitudeapp-teste.ewertonaires97.workers.dev/**`<br>Inclua também os endereços locais/Codespaces usados nos testes. |
 
    O **Site URL** vem por padrão como `http://localhost:3000` e precisa mudar: é ele que define para onde o usuário volta quando o app não manda um `redirectTo`, e é o endereço usado nos e-mails de confirmação e de recuperação de senha. Deixando como `localhost`, um e-mail do Supabase levaria a pessoa para a máquina do desenvolvedor.
 
-No Google Cloud, além das *URIs de redirecionamento autorizadas*, vale preencher também **Origens JavaScript autorizadas** com `https://seu-site.netlify.app`. O fluxo implícito do Supabase funciona sem isso, mas o Google usa essa lista em validações e para proteger contra o uso do seu Client ID em outro site.
+No Google Cloud, além das *URIs de redirecionamento autorizadas*, vale preencher também **Origens JavaScript autorizadas** com os endereços dos Workers de produção e teste. O fluxo implícito do Supabase funciona sem isso, mas o Google usa essa lista em validações e para proteger contra o uso do seu Client ID em outro site.
 
-O endereço do site está no Netlify em **Deploys**, no deploy mais recente, ou em *Site configuration → Domain management*.
+O endereço do Worker está na configuração do Cloudflare Workers e no deploy correspondente do GitHub.
 
 A Client Secret do Google **nada disso entra no app**: o Supabase troca o token no servidor. O [supabase-config.js](supabase-config.js) não muda.
 
