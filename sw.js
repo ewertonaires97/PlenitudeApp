@@ -3,11 +3,12 @@
 // navegador pode responder com uma cópia velha antes da rede, e o service
 // worker aceita essa resposta como válida. O nome novo força a instalação de
 // um service worker novo, que repopula o cache e apaga o antigo.
-const CACHE_NAME = 'plenitude-static-v13';
+const CACHE_NAME = 'plenitude-static-v14';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
+  './alerts.js',
   './permissions.js',
   './app.js',
   './events.js',
@@ -26,7 +27,9 @@ self.addEventListener('install', (event) => {
   // Pré-cacheia o shell inteiro na primeira instalação. O addAll é tudo ou
   // nada: se um arquivo faltar, a instalação falha e o service worker antigo
   // (se houver) continua no comando, em vez de ativar um cache pela metade.
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(
+    APP_SHELL.map((asset) => new Request(new URL(asset, self.location.href), { cache: 'reload' }))
+  )));
   // Não espera as abas antigas fecharem para assumir: o objetivo é justamente
   // substituir a versão anterior o quanto antes.
   self.skipWaiting();
@@ -49,8 +52,12 @@ self.addEventListener('fetch', (event) => {
   // Estratégia network-first: tenta a rede primeiro para o usuário sempre ver
   // a versão mais nova. Só quando a rede falha (offline) é que responde do
   // cache; em último caso, devolve o index.html para o shell ainda abrir.
+  const sameOrigin = new URL(event.request.url).origin === self.location.origin;
+  const networkRequest = sameOrigin
+    ? new Request(event.request, { cache: 'no-store' })
+    : event.request;
   event.respondWith(
-    fetch(event.request)
+    fetch(networkRequest)
       .then((response) => {
         // Só guarda respostas válidas e do próprio domínio; não faz sentido
         // cachear a API do Supabase nem respostas de erro.

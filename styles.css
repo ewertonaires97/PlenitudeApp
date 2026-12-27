@@ -53,6 +53,11 @@
 /* O resto da linha: .service-panel (a casca), .service-panel-card, .service-row
    e .service-status — a linha de serviço da tela de serviços. */
 .service-panel { position: fixed; z-index: 8; inset: 0; display: flex; justify-content: center; padding: 22px; overflow-y: auto; background: rgba(36, 56, 46, .55); backdrop-filter: blur(4px); }.service-panel[hidden] { display: none; }.service-panel-card { width: min(100%, 480px); min-height: calc(100vh - 44px); margin: auto; padding: 25px 21px 92px; background: var(--paper); }.service-row { align-items: flex-start; }.service-row .client-details { padding-top: 1px; }.service-description { display: block !important; white-space: normal !important; overflow: visible !important; }.service-price { display: block; margin-top: 6px; color: var(--moss); font-size: 11px; font-weight: 700; }.service-status { display: inline-block; width: fit-content; margin-top: 5px; padding: 3px 6px; border-radius: 3px; color: #4d7b58; background: #e1eee1; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }.service-status.inactive { color: #8b7450; background: #f1e6d1; }.service-status.ceremonial { margin-top: 5px; color: #fff; background: var(--moss); }.service-active-field input { accent-color: var(--moss); }
+@media (max-width: 480px) {
+  #service-panel .client-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #service-panel .client-toolbar > * { box-sizing: border-box; width: 100%; min-width: 0; }
+  #service-panel .client-toolbar .add-client-button { justify-content: center; min-height: 44px; }
+}
 /* ==========================================================================
    BLOCO 01 — DESIGN TOKENS (:root)
    ========================================================================== */
