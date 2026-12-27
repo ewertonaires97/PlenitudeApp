@@ -80,6 +80,15 @@
 /* box-sizing, reset de body/button e cor de fundo da página. */
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: #e7e4dc; }
+body.test-environment { padding-top: 40px; }
+body.environment-warning-visible { padding-top: 52px; }
+body.test-environment.environment-warning-visible { padding-top: 92px; }
+.test-environment-banner, .environment-warning { position: fixed; z-index: 1201; top: 0; left: 0; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 40px; padding: 9px 14px; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.test-environment-banner { border-bottom: 2px solid var(--gold); color: var(--paper); background: var(--moss-deep); letter-spacing: .12em; }
+.environment-warning { z-index: 1202; min-height: 52px; border-bottom: 2px solid #a47737; color: #45351f; background: #f2e5cf; }
+body.test-environment .environment-warning { top: 40px; }
+body.environment-warning-visible > :not(.environment-warning):not(script) { display: none !important; }
+.test-environment-banner[hidden], .environment-warning[hidden] { display: none; }
 button { border: 0; font: inherit; cursor: pointer; }
 /* ==========================================================================
    BLOCO 03 — TELA DE LOGIN (.auth-*)
