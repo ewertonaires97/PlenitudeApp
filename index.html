@@ -18,6 +18,12 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div class="test-environment-banner" id="test-environment-banner" role="status" aria-label="Ambiente de teste" hidden>
+      AMBIENTE DE TESTE
+    </div>
+    <div class="environment-warning" id="environment-warning" role="alert" aria-live="assertive" hidden>
+      Ambiente não reconhecido. Confira se este endereço está configurado para o ambiente correto.
+    </div>
     <section class="auth-screen" id="auth-screen" aria-labelledby="auth-title">
       <div class="auth-card">
         <div class="auth-brand" aria-hidden="true"><span class="brand-mark">PR</span></div>
@@ -1157,14 +1163,27 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
-    <script src="duplicate.js"></script>
-    <script src="navigation.js"></script>
-    <script src="realtime.js"></script>
-    <script src="permissions.js"></script>
-    <script src="alerts.js"></script>
-    <script src="app.js"></script>
-    <script src="events.js"></script>
-    <script src="ceremonial.js"></script>
-    <script src="financial.js"></script>
+    <script>
+      if (window.plenitudeEnvironment?.isTest === true) {
+        document.body.classList.add('test-environment');
+        document.getElementById('test-environment-banner').hidden = false;
+      }
+      if (!document.getElementById('environment-warning').hidden) {
+        document.body.classList.add('environment-warning-visible');
+      }
+    </script>
+    <script>
+      if (window.plenitudeEnvironment?.isRecognized) {
+        document.write('<script src="duplicate.js"><\/script>');
+        document.write('<script src="navigation.js"><\/script>');
+        document.write('<script src="realtime.js"><\/script>');
+        document.write('<script src="permissions.js"><\/script>');
+        document.write('<script src="alerts.js"><\/script>');
+        document.write('<script src="app.js"><\/script>');
+        document.write('<script src="events.js"><\/script>');
+        document.write('<script src="ceremonial.js"><\/script>');
+        document.write('<script src="financial.js"><\/script>');
+      }
+    </script>
   </body>
 </html>
