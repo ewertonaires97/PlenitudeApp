@@ -171,7 +171,7 @@ h1 span { color: var(--gold); }
    BLOCO 10 — NAVEGAÇÃO INFERIOR (.bottom-nav, .nav-item)
    ========================================================================== */
 /* Barra fixa no rodapé, ancorada pelo centro (translateX -50%). */
-.bottom-nav { position: fixed; z-index: 5; bottom: 0; left: 50%; display: flex; justify-content: space-around; width: min(100%, 520px); height: 71px; padding: 12px 48px 8px; border-top: 1px solid var(--line); transform: translateX(-50%); background: rgba(252,250,246,.96); backdrop-filter: blur(8px); }.nav-item { flex-direction: column; gap: 4px; padding: 0 15px; color: #a0a39c; background: transparent; font-size: 12px; font-weight: 600; }.nav-item svg { width: 20px; height: 20px; stroke-width: 1.6; }.nav-item.active { color: var(--moss); }.nav-item.active svg { stroke-width: 2.2; }
+.bottom-nav { position: fixed; z-index: 5; bottom: 0; left: 50%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 520px); height: 71px; padding: 12px 12px 8px; border-top: 1px solid var(--line); transform: translateX(-50%); background: rgba(252,250,246,.96); backdrop-filter: blur(8px); }.nav-item { flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; padding: 0 4px; color: #a0a39c; background: transparent; font-size: 11px; font-weight: 600; text-align: center; } .nav-item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.nav-item svg { width: 20px; height: 20px; stroke-width: 1.6; }.nav-item.active { color: var(--moss); }.nav-item.active svg { stroke-width: 2.2; }
 /* ==========================================================================
    BLOCO 11 — TOAST / AVISO FLUTUANTE (.toast)
    ========================================================================== */
@@ -396,7 +396,7 @@ h1 span { color: var(--gold); }
 .quote-card .client-details strong { margin-bottom: 2px; font-size: 14px; overflow: visible; white-space: normal; }
 .quote-card .client-details span { font-size: 12px; color: var(--muted); display: block; margin-bottom: 1px; overflow: visible; white-space: normal; }
 .quote-card .quote-total { flex-shrink: 0; font-size: 12px; color: var(--moss) !important; font-weight: 700; }
-.quote-card .client-actions { flex: 1 0 100%; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.quote-card .client-actions { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; max-width: 100%; padding-top: 8px; border-top: 1px dashed var(--line); }
 .quote-card .quote-status { flex-shrink: 0; white-space: nowrap; padding: 3px 6px; font-size: 8px; }
 .quote-card .client-action { width: 28px; height: 28px; flex-shrink: 0; }
 .quote-card .client-action svg { width: 14px; height: 14px; }
