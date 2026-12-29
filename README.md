@@ -129,29 +129,28 @@ Uma variável escrita errado **fica como está** em vez de sumir, e linhas vazia
 
 O sino do topo não é mais um atalho para a tela de lembretes: ele abre a **Central de avisos**, em [alerts.js](alerts.js), que reúne tudo que pede uma decisão e joga cada item na tela onde ele se resolve. O que ele contava antes — proposta com sinal em aberto — virou um aviso entre outros.
 
-**Nada é gravado.** Cada aviso é derivado de uma coluna que já existe e some sozinho quando o assunto é resolvido: o sinal recebido tira a cobrança, o item reposto sai do aviso de estoque, o convidado confirmado sai da lista. Um "lido" guardado no banco seria pior — marcaria a leitura, não a resolução, e o contador passaria a avisar de um problema que ninguém mais tem.
+**Nada é gravado.** Cada aviso é derivado de uma coluna que já existe e some sozinho quando o assunto é resolvido: o sinal recebido tira a cobrança e o convidado confirmado sai da lista. Um "lido" guardado no banco seria pior — marcaria a leitura, não a resolução, e o contador passaria a avisar de um problema que ninguém mais tem.
 
 As fontes hoje:
 
 | Aviso | Vem de | Permissão | Some quando |
 |---|---|---|---|
 | Sinal em aberto, vencido ou vencendo | `app.js`, com o mesmo recorte de `upcomingQuoteReminders` e `overdueQuoteReminders` | `orcamentos` | o sinal entra ou o lembrete é enviado |
-| Itens abaixo do estoque mínimo | `alerts.js`, direto do banco | `estoque` | o item é reposto |
 | Convidados sem confirmar | `alerts.js`, direto do banco | `eventos` ou `cerimonial` | o convidado confirma |
 
 Três pontos que dependem de manutenção futura:
 
 - **Uma fonte nova se registra com `plenitudeAlerts.register({ id, permissions, collect })`** e nada mais precisa mudar. Quem registra é o módulo dono do dado, então cada um continua sendo o único que sabe a regra do seu recorte — a central não conhece orçamento, sinal nem convidado. `permissions` é uma lista de alternativas: convidados entram para quem tem Eventos **ou** Cerimonial, porque as duas telas mostram a mesma lista de gente.
-- **A permissão filtra fonte por fonte.** Quem não tem `estoque` não vê o item baixo nem a contagem dele, mesmo com o sino à vista. E o `collect` de cada fonte só roda depois do acesso resolvido, pelo mesmo motivo do `permitir()` que tranca a navegação: antes da resposta do banco, nada é decidido.
+- **A permissão filtra fonte por fonte.** Cada pessoa vê apenas as fontes que pode acessar. E o `collect` de cada fonte só roda depois do acesso resolvido, pelo mesmo motivo do `permitir()` que tranca a navegação: antes da resposta do banco, nada é decidido.
 - **Duas urgências só: "Agora" e "Em breve".** "Agora" é o que já quebrou alguma coisa — o prazo da proposta passou, o evento é hoje e ainda tem convidado sem responder. "Em breve" é o que dá para resolver com calma. Uma terceira faixa exigiria um terceiro tipo de ação, e o que existe no app resolve em duas. O ponto vermelho no sino marca só o "Agora": a contagem sozinha não diz se é para se apressar ou só olhar.
 
-O `collect` de estoque e o de convidados leem do banco em vez de usar os arrays em memória porque esses dados só existem enquanto a tela deles estiver aberta — quem nunca abriu Estoque não tem `inventoryItems`, e quem nunca abriu um evento não tem os convidados. As consultas são estreitas de propósito: só as colunas do recorte. As duas passam por um TTL de 10 segundos, e o `refresh({ force: true })` — que o [realtime.js](realtime.js) chama em cada tópico relevante e que a virada do dia dispara — invalida esse TTL junto. Sem isso, o force recolia a lista e as duas fontes devolviam o recorte velho, que é justamente o que a chamada veio corrigir.
+O `collect` de convidados lê do banco em vez de usar os arrays em memória porque esses dados só existem enquanto a tela de eventos estiver aberta. A consulta é estreita de propósito: só as colunas do recorte. Ela passa por um TTL de 10 segundos, e o `refresh({ force: true })` — que o [realtime.js](realtime.js) chama em cada tópico relevante e que a virada do dia dispara — invalida esse TTL junto.
 
-A tela não tem permissão própria no [permissions.js](permissions.js): quem só tem Eventos vê os avisos de convidado e quem só tem Estoque vê os de item baixo. É preciso entrar em `SCREENS` com a permissão `dashboard` porque o botão do sino vive no cabeçalho do Início.
+A tela não tem permissão própria no [permissions.js](permissions.js): cada fonte usa a permissão do módulo que a mantém. É preciso entrar em `SCREENS` com a permissão `dashboard` porque o botão do sino vive no cabeçalho do Início.
 
 ### Estoque
 
-Para habilitar as movimentações de estoque, execute [supabase/migrations/004_inventory_stock.sql](supabase/migrations/004_inventory_stock.sql). O módulo permite cadastrar itens, definir estoque mínimo e registrar entradas, saídas e ajustes com histórico no banco.
+Para habilitar as movimentações de estoque, execute [supabase/migrations/004_inventory_stock.sql](supabase/migrations/004_inventory_stock.sql). O módulo permite cadastrar itens e registrar entradas, saídas e ajustes com histórico no banco. O campo `minimum_quantity` continua no banco por compatibilidade, mas não é mais lido nem gravado pelo app e não gera avisos.
 
 Para categorias e imagens dos itens, execute [supabase/migrations/005_inventory_categories_images.sql](supabase/migrations/005_inventory_categories_images.sql). As imagens ficam no bucket `inventory-images`, podem ser múltiplas e abrem em tela cheia ao toque. O mesmo visualizador é usado nas imagens dos cardápios.
 
