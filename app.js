@@ -104,7 +104,6 @@ const serviceForm = document.querySelector('#service-form');
 const serviceFormTitle = document.querySelector('#service-form-title');
 const serviceFormFeedback = document.querySelector('#service-form-feedback');
 const serviceFeedback = document.querySelector('#service-feedback');
-const serviceMenuFilter = document.querySelector('#service-menu-filter');
 const serviceMenuOptions = document.querySelector('#service-menu-options');
 const serviceMaterialOptions = document.querySelector('#service-material-options');
 const serviceMenuCreate = document.querySelector('[data-new-menu-from-service]');
@@ -600,20 +599,13 @@ function formatCurrency(value) {
   return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-// Filtros da tela de serviços: a busca e o cardápio. Eles se combinam por
-// E: escolher um cardápio mostra só os serviços que participam dele, e a busca
-// continua valendo em cima desse resultado.
+// Filtro da tela de serviços: só a busca por nome e descrição.
 //
 // Desativar um serviço não o remove da lista. Serviços inativos ainda aparecem
 // porque eles continuam citados em orçamentos antigos e no cardápio do PDF.
 function renderServices() {
   const searchTerm = serviceSearch.value.trim().toLowerCase();
-  const selectedMenuId = serviceMenuFilter.value;
-  const visibleServices = services.filter((service) => {
-    const matchesSearch = [service.name, service.category, service.description].some((value) => (value || '').toLowerCase().includes(searchTerm));
-    const matchesMenu = !selectedMenuId || service.menuIds.includes(selectedMenuId);
-    return matchesSearch && matchesMenu;
-  });
+  const visibleServices = services.filter((service) => [service.name, service.description].some((value) => (value || '').toLowerCase().includes(searchTerm)));
 
   if (!visibleServices.length) {
     serviceList.innerHTML = `<div class="empty-clients">${searchTerm ? 'Nenhum serviço encontrado para essa busca.' : 'Ainda não há serviços cadastrados.'}</div>`;
@@ -625,7 +617,6 @@ function renderServices() {
       <span class="client-initial">${escapeHTML(clientInitial(service.name))}</span>
       <div class="client-details">
         <strong>${escapeHTML(service.name)}</strong>
-        <span>${escapeHTML(service.category || 'Sem categoria')}</span>
         ${service.menuNames.length ? `<span class="service-menus">${escapeHTML(service.menuNames.join(' · '))}</span>` : ''}
         ${service.description ? `<span class="service-description">${escapeHTML(service.description)}</span>` : ''}
         <span class="service-price">${formatCurrency(service.default_price)}</span>
@@ -650,7 +641,7 @@ function renderServices() {
 // novo em outra sem nunca ver o resultado.
 async function loadServices() {
   setServiceFeedback('Carregando serviços...');
-  const { data, error } = await supabaseClient.from('services').select('id, name, description, category, default_price, active, is_ceremonial, created_at').order('name');
+  const { data, error } = await supabaseClient.from('services').select('id, name, description, default_price, active, is_ceremonial, created_at').order('name');
   if (error) {
     setServiceFeedback('Não foi possível carregar os serviços. Verifique seu acesso.', true);
     serviceList.innerHTML = '';
@@ -741,14 +732,11 @@ function hydrateMenuServiceLinks() {
 }
 
 // Cardápios e serviços carregam juntos porque nenhum dos dois sabe o nome do
-// outro sem o vínculo, e a tela de serviços já abre com o filtro de cardápios
-// montado — um deles esperando o outro deixaria a lista sem filtro uma fração
-// de segundo.
+// outro sem o vínculo: o serviço mostra os cardápios que o acompanham.
 function openServices() {
   if (!permitir('servicos')) return;
   servicePanel.hidden = false;
   serviceSearch.value = '';
-  serviceMenuFilter.value = '';
   Promise.all([loadMenus(), loadServices()]);
 }
 
@@ -939,7 +927,6 @@ async function openServiceForm(service = null) {
   serviceForm.reset();
   document.querySelector('#service-id').value = service?.id || '';
   document.querySelector('#service-name').value = service?.name || '';
-  document.querySelector('#service-category').value = service?.category || '';
   document.querySelector('#service-price').value = service?.default_price ?? '';
   document.querySelector('#service-description').value = service?.description || '';
   document.querySelector('#service-active').checked = service?.active ?? true;
@@ -980,7 +967,6 @@ document.querySelectorAll('[data-close-services]').forEach((button) => button.ad
 document.querySelectorAll('[data-new-service]').forEach((button) => button.addEventListener('click', () => openServiceForm()));
 document.querySelectorAll('[data-close-service-form]').forEach((button) => button.addEventListener('click', () => { serviceFormPanel.hidden = true; }));
 serviceSearch.addEventListener('input', renderServices);
-serviceMenuFilter.addEventListener('change', renderServices);
 
 // Salvamento do serviço. O `.select('id').single()` no insert e no update existe
 // porque o formulário precisa do id gravado antes de mexer em menu_services —
@@ -992,7 +978,6 @@ serviceForm.addEventListener('submit', async (event) => {
   const serviceId = document.querySelector('#service-id').value;
   const payload = {
     name: document.querySelector('#service-name').value.trim(),
-    category: document.querySelector('#service-category').value.trim() || null,
     default_price: Number(document.querySelector('#service-price').value),
     description: document.querySelector('#service-description').value.trim() || null,
     active: document.querySelector('#service-active').checked,
@@ -1187,15 +1172,6 @@ function renderCategories() {
   lucide.createIcons();
 }
 
-// Recria o filtro de cardápios da tela de serviços. A seleção anterior só
-// sobrevive se o cardápio escolhido ainda existir: excluir um cardápio em outra
-// aba deixaria a lista vazia sem explicação se o id fosse mantido.
-function renderMenuFilter() {
-  const selectedValue = serviceMenuFilter.value;
-  serviceMenuFilter.innerHTML = '<option value="">Todos os cardápios</option>' + menus.map((menu) => `<option value="${menu.id}">${escapeHTML(menu.name)}</option>`).join('');
-  serviceMenuFilter.value = menus.some((menu) => menu.id === selectedValue) ? selectedValue : '';
-}
-
 // O filtro de categoria da tela de cardápios, com o mesmo cuidado de preservar
 // a seleção do filtro de cardápios acima.
 function renderMenuCategoryFilter() {
@@ -1285,7 +1261,6 @@ async function loadMenus() {
   menuCategories = categoriesResult.data || [];
   menuCategoryLinks = categoryLinksResult.data || [];
   hydrateMenuServiceLinks();
-  renderMenuFilter();
   renderMenuCategoryFilter();
   renderMenus();
   renderCategories();
@@ -1390,7 +1365,7 @@ function fecharPainelDeApoio(panel) {
 function abrirDeConfiguracoes(destino) {
   // As telas de apoio têm permissão própria: quem abre Configurações nem
   // sempre pode abrir o que está dentro dela.
-  if (destino === 'menus' || destino === 'menu-categories') {
+  if (destino === 'menu-categories') {
     if (!permitir('cardapios')) return;
   }
   if (destino === 'inventory-categories') {
@@ -1398,7 +1373,6 @@ function abrirDeConfiguracoes(destino) {
   }
   window.plenitudeNav.cover(settingsPanel);
   settingsPanel.hidden = true;
-  if (destino === 'menus') openMenus();
   if (destino === 'menu-categories') { categoryPanel.hidden = false; loadMenus(); }
   if (destino === 'inventory-categories') { inventoryCategoryPanel.hidden = false; loadInventoryCategories(); }
 }
@@ -1440,9 +1414,8 @@ async function loadInventoryCategories() {
   renderInventoryCategories();
 }
 
-// A lista de categorias do estoque. Sem `detail-trigger` aqui, ao contrário do
-// painel de cardápios: não existe ficha de categoria de item, e o clique na
-// linha não abre nada.
+// A lista de categorias do estoque, com ficha igual à das categorias de
+// cardápio: tocar na linha abre o detalhe da categoria.
 function renderInventoryCategories() {
   if (!inventoryCategories.length) {
     inventoryCategoryList.innerHTML = '<div class="empty-clients">Ainda não há categorias cadastradas.</div>';
@@ -1450,7 +1423,7 @@ function renderInventoryCategories() {
   }
   inventoryCategoryList.innerHTML = inventoryCategories.map((category) => {
     const itemCount = inventoryCategoryLinks.filter((link) => link.category_id === category.id).length;
-    return `<article class="client-row"><span class="client-initial">${escapeHTML(clientInitial(category.name))}</span><div class="client-details"><strong>${escapeHTML(category.name)}</strong><span>${itemCount} ${itemCount === 1 ? 'item' : 'itens'}</span></div><div class="client-actions"><button class="client-action" type="button" data-edit-inventory-category="${category.id}" aria-label="Editar ${escapeHTML(category.name)}" title="Editar"><i data-lucide="pencil"></i></button><button class="client-action" type="button" data-duplicate="inventory-category" data-duplicate-id="${category.id}" aria-label="Duplicar ${escapeHTML(category.name)}" title="Duplicar"><i data-lucide="copy"></i></button><button class="client-action" type="button" data-delete-inventory-category="${category.id}" aria-label="Excluir ${escapeHTML(category.name)}" title="Excluir"><i data-lucide="trash-2"></i></button></div></article>`;
+    return `<article class="client-row detail-trigger" data-detail-type="inventory-category" data-detail-id="${category.id}"><span class="client-initial">${escapeHTML(clientInitial(category.name))}</span><div class="client-details"><strong>${escapeHTML(category.name)}</strong><span>${itemCount} ${itemCount === 1 ? 'item' : 'itens'}</span></div><div class="client-actions"><button class="client-action" type="button" data-edit-inventory-category="${category.id}" aria-label="Editar ${escapeHTML(category.name)}" title="Editar"><i data-lucide="pencil"></i></button><button class="client-action" type="button" data-duplicate="inventory-category" data-duplicate-id="${category.id}" aria-label="Duplicar ${escapeHTML(category.name)}" title="Duplicar"><i data-lucide="copy"></i></button><button class="client-action" type="button" data-delete-inventory-category="${category.id}" aria-label="Excluir ${escapeHTML(category.name)}" title="Excluir"><i data-lucide="trash-2"></i></button></div></article>`;
   }).join('');
   lucide.createIcons();
 }
@@ -1780,12 +1753,12 @@ document.querySelectorAll('[data-nav]').forEach((button) => {
   button.addEventListener('click', () => {
     document.querySelectorAll('.nav-item').forEach((item) => item.classList.remove('active'));
     button.classList.add('active');
-    // "Menu" e a propria tela de ajustes; Inicio e o painel principal.
+    // "Configurações" é a própria tela de ajustes; Início é o painel principal.
     if (button.dataset.nav === 'Início') {
       settingsPanel.hidden = true;
       return;
     }
-    if (button.dataset.nav === 'Menu') {
+    if (button.dataset.nav === 'Configurações') {
       openSettings();
       return;
     }
@@ -2273,7 +2246,7 @@ async function openDetail(type, id) {
     const materialsBox = usedMaterialChips.length
       ? `<div class="detail-box"><strong class="detail-box-title">ITENS DE ESTOQUE DESTE SERVIÇO</strong><div class="detail-item-menus">${usedMaterialChips.join('')}</div></div>`
       : '';
-    content = `<div class="detail-summary"><span class="detail-icon"><i data-lucide="sparkles"></i></span><div><strong>${escapeHTML(service.name)}</strong><span>${service.active ? 'Serviço ativo' : 'Serviço inativo'}</span></div></div>${detailRow('Categoria', service.category)}${detailRow('Preço padrão', formatCurrency(service.default_price))}${menusBox}${materialsBox}${detailRow('Descrição', service.description)}`;
+    content = `<div class="detail-summary"><span class="detail-icon"><i data-lucide="sparkles"></i></span><div><strong>${escapeHTML(service.name)}</strong><span>${service.active ? 'Serviço ativo' : 'Serviço inativo'}</span></div></div>${detailRow('Preço padrão', formatCurrency(service.default_price))}${menusBox}${materialsBox}${detailRow('Descrição', service.description)}`;
   } else if (type === 'menu') {
     const menu = menus.find((item) => item.id === id);
     if (!menu) return;
@@ -2306,6 +2279,12 @@ async function openDetail(type, id) {
     title = category.name;
     eyebrow = 'CATEGORIA';
     content = `<div class="detail-summary"><span class="detail-icon"><i data-lucide="tags"></i></span><div><strong>${escapeHTML(category.name)}</strong><span>Categoria de cardápios</span></div></div>${detailRow('Cardápios', `${menuCategoryLinks.filter((link) => link.category_id === id).length}`)}`;
+  } else if (type === 'inventory-category') {
+    const category = inventoryCategories.find((item) => item.id === id);
+    if (!category) return;
+    title = category.name;
+    eyebrow = 'CATEGORIA';
+    content = `<div class="detail-summary"><span class="detail-icon"><i data-lucide="tags"></i></span><div><strong>${escapeHTML(category.name)}</strong><span>Categoria de itens do estoque</span></div></div>${detailRow('Itens', `${inventoryCategoryLinks.filter((link) => link.category_id === id).length}`)}`;
   } else if (type === 'quote') {
     const quote = quotes.find((item) => item.id === id);
     if (!quote) return;
@@ -3750,7 +3729,7 @@ function renderQuoteServices(selectedItems = []) {
     // e preço unitário ficam alinhados de um serviço para o outro e o nome
     // recebe o espaço que sobra. O preço padrão é só referência e mora na linha
     // de apoio, ao lado da categoria, para não competir com o campo editável.
-    return `<div class="quote-service-option"><label class="quote-service-check" for="quote-service-${service.id}"><input id="quote-service-${service.id}" type="checkbox" data-quote-service="${service.id}" ${selected ? 'checked' : ''} /></label><span class="quote-service-copy"><span class="quote-service-head"><label class="quote-service-name" for="quote-service-${service.id}"><strong>${escapeHTML(service.name)}</strong></label><span class="quote-service-choice">Selecionado</span></span><small>${escapeHTML(service.category || 'Serviço')} · <span class="quote-service-price">${formatCurrency(service.default_price)}</span></small></span><span class="quote-service-fields"><span class="quote-service-field"><label for="qty-${service.id}" class="quote-qty-label">Quant.</label><input type="number" min="0.01" step="0.01" id="qty-${service.id}" value="${selected?.quantity || 1}" data-quote-quantity="${service.id}" /></span><span class="quote-service-field"><label for="price-${service.id}" class="quote-price-label">Preço unit.</label><input type="number" min="0" step="0.01" id="price-${service.id}" value="${selected?.unit_price ?? service.default_price}" data-quote-price="${service.id}" /></span></span>${menusHtml}</div>`;
+    return `<div class="quote-service-option"><label class="quote-service-check" for="quote-service-${service.id}"><input id="quote-service-${service.id}" type="checkbox" data-quote-service="${service.id}" ${selected ? 'checked' : ''} /></label><span class="quote-service-copy"><span class="quote-service-head"><label class="quote-service-name" for="quote-service-${service.id}"><strong>${escapeHTML(service.name)}</strong></label><span class="quote-service-choice">Selecionado</span></span><small><span class="quote-service-price">${formatCurrency(service.default_price)}</span></small></span><span class="quote-service-fields"><span class="quote-service-field"><label for="qty-${service.id}" class="quote-qty-label">Quant.</label><input type="number" min="0.01" step="0.01" id="qty-${service.id}" value="${selected?.quantity || 1}" data-quote-quantity="${service.id}" /></span><span class="quote-service-field"><label for="price-${service.id}" class="quote-price-label">Preço unit.</label><input type="number" min="0" step="0.01" id="price-${service.id}" value="${selected?.unit_price ?? service.default_price}" data-quote-price="${service.id}" /></span></span>${menusHtml}</div>`;
   }).join('');
   lucide.createIcons();
   updateQuoteServiceStates();

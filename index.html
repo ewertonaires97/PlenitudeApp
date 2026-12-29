@@ -155,9 +155,9 @@
             <span class="module-text"><strong>Estoque</strong><small>Itens e disponibilidade</small></span>
             <i class="module-arrow" data-lucide="arrow-up-right"></i>
           </button>
-          <button class="module-card card-config" type="button" data-permission="configuracoes" data-open-settings>
-            <span class="module-icon"><i data-lucide="settings"></i></span>
-            <span class="module-text"><strong>Configurações</strong><small>Cardápios e categorias</small></span>
+          <button class="module-card card-cardapios" type="button" data-permission="cardapios" data-open-menus>
+            <span class="module-icon"><i data-lucide="book-open"></i></span>
+            <span class="module-text"><strong>Cardápios</strong><small>Catálogo e categorias</small></span>
             <i class="module-arrow" data-lucide="arrow-up-right"></i>
           </button>
           <button class="module-card card-cerimonial" type="button" data-permission="cerimonial" data-open-ceremonial data-action="Cerimonial">
@@ -187,7 +187,7 @@
       <nav class="bottom-nav" aria-label="Navegação principal">
         <button class="nav-item active" type="button" data-permission="dashboard" data-nav="Início"><i data-lucide="house"></i><span>Início</span></button>
         <button class="nav-item" type="button" data-permission="eventos" data-nav="Agenda"><i data-lucide="calendar-clock"></i><span>Agenda</span></button>
-        <button class="nav-item" type="button" data-permission="configuracoes" data-nav="Menu"><i data-lucide="layout-grid"></i><span>Menu</span></button>
+        <button class="nav-item" type="button" data-permission="configuracoes" data-nav="Configurações"><i data-lucide="settings"></i><span>Configurações</span></button>
       </nav>
     </main>
     <section class="client-panel" id="client-panel" hidden aria-labelledby="clients-title">
@@ -343,11 +343,8 @@
         <div class="client-toolbar">
           <label class="search-field" for="service-search">
             <i data-lucide="search"></i>
-            <input id="service-search" type="search" placeholder="Buscar serviço ou categoria" />
+            <input id="service-search" type="search" placeholder="Buscar serviço" />
           </label>
-          <select class="catalog-filter" id="service-menu-filter" aria-label="Filtrar por cardápio">
-            <option value="">Todos os cardápios</option>
-          </select>
           <button class="add-client-button" type="button" data-new-service><i data-lucide="plus"></i><span>Novo serviço</span></button>
         </div>
         <p class="client-feedback" id="service-feedback" role="status"></p>
@@ -389,11 +386,6 @@
         </header>
         <p class="field-hint">Telas de apoio do catálogo, do estoque e do acesso. Tudo aqui também pode ser aberto direto pelo módulo correspondente.</p>
         <div class="client-list settings-list">
-          <button class="client-row settings-item" type="button" data-permission="cardapios" data-settings-goto="menus">
-            <span class="client-initial"><i data-lucide="book-open"></i></span>
-            <span class="client-details"><strong>Cardápios</strong><span>Catálogo de cardápios e serviços que os usam</span></span>
-            <i data-lucide="chevron-right" class="settings-chevron"></i>
-          </button>
           <button class="client-row settings-item" type="button" data-permission="cardapios" data-settings-goto="menu-categories">
             <span class="client-initial"><i data-lucide="tags"></i></span>
             <span class="client-details"><strong>Categorias de cardápio</strong><span>Agrupam cardápios em Doces, Bebidas, Sobremesas…</span></span>
@@ -573,8 +565,6 @@
         <input id="service-id" type="hidden" />
         <label for="service-name">Nome do serviço</label>
         <input id="service-name" name="name" type="text" placeholder="Ex.: Mesa posta para 20 pessoas" required />
-        <label for="service-category">Categoria</label>
-        <input id="service-category" name="category" type="text" placeholder="Ex.: Mesa posta, alimentação ou cerimonial" />
         <label for="service-price">Preço padrão</label>
         <input id="service-price" name="default_price" type="number" min="0" step="0.01" placeholder="0,00" required />
         <label for="service-description">Descrição</label>
@@ -825,7 +815,7 @@
         <div class="finance-toolbar">
           <label for="finance-month">Mês do evento</label>
           <input id="finance-month" type="month" />
-          <label class="finance-all-periods"><input id="finance-all-periods" type="checkbox" /> Todo o período</label>
+          <label class="finance-all-periods"><input id="finance-all-periods" type="checkbox" checked /> Todo o período</label>
         </div>
         <div class="finance-kpis">
           <article><span>Receita recebida</span><strong id="finance-total-received">R$ 0,00</strong></article>

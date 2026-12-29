@@ -53,10 +53,14 @@
 /* O resto da linha: .service-panel (a casca), .service-panel-card, .service-row
    e .service-status — a linha de serviço da tela de serviços. */
 .service-panel { position: fixed; z-index: 8; inset: 0; display: flex; justify-content: center; padding: 22px; overflow-y: auto; background: rgba(36, 56, 46, .55); backdrop-filter: blur(4px); }.service-panel[hidden] { display: none; }.service-panel-card { width: min(100%, 480px); min-height: calc(100vh - 44px); margin: auto; padding: 25px 21px 92px; background: var(--paper); }.service-row { align-items: flex-start; }.service-row .client-details { padding-top: 1px; }.service-description { display: block !important; white-space: normal !important; overflow: visible !important; }.service-price { display: block; margin-top: 6px; color: var(--moss); font-size: 11px; font-weight: 700; }.service-status { display: inline-block; width: fit-content; margin-top: 5px; padding: 3px 6px; border-radius: 3px; color: #4d7b58; background: #e1eee1; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }.service-status.inactive { color: #8b7450; background: #f1e6d1; }.service-status.ceremonial { margin-top: 5px; color: #fff; background: var(--moss); }.service-active-field input { accent-color: var(--moss); }
-@media (max-width: 480px) {
-  #service-panel .client-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
-  #service-panel .client-toolbar > * { box-sizing: border-box; width: 100%; min-width: 0; }
-  #service-panel .client-toolbar .add-client-button { justify-content: center; min-height: 44px; }
+/* Barra de Serviços: busca que encolhe + botão Novo serviço, sempre dentro
+   do card. Sem o filtro de cardápios os dois cabem numa linha só no celular. */
+#service-panel .client-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+#service-panel .client-toolbar > * { box-sizing: border-box; min-width: 0; }
+#service-panel .client-toolbar .add-client-button { justify-content: center; min-height: 44px; white-space: nowrap; }
+@media (max-width: 360px) {
+  #service-panel .client-toolbar { grid-template-columns: minmax(0, 1fr); }
+  #service-panel .client-toolbar .add-client-button { width: 100%; }
 }
 /* ==========================================================================
    BLOCO 01 — DESIGN TOKENS (:root)
@@ -162,7 +166,7 @@ h1 span { color: var(--gold); }
 /* Grade de atalhos para os módulos. As cores de fundo vêm das */
 /* classes .card-* no fim do bloco. */
 .modules-section { padding: 25px 22px 100px; background: var(--cream); border-top: 1px solid #eee9df; }.section-heading { display: flex; justify-content: space-between; align-items: end; margin-bottom: 16px; }.section-heading .eyebrow { margin-bottom: 4px; }.section-heading h2 { font-size: 20px; }
-.module-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }.module-card { position: relative; align-items: flex-start; min-height: 119px; padding: 16px 13px; border: 1px solid transparent; border-radius: 5px; text-align: left; overflow: hidden; }.module-card::after { position: absolute; right: -21px; bottom: -26px; width: 83px; height: 83px; border: 1px solid currentColor; border-radius: 50%; content: ""; opacity: .15; }.module-icon { display: grid; place-items: center; width: 31px; height: 31px; margin-right: 9px; border-radius: 50%; background: rgba(255,255,255,.55); }.module-icon svg { width: 16px; height: 16px; stroke-width: 1.7; }.module-text { display: flex; flex-direction: column; gap: 3px; padding-top: 1px; }.module-text strong { font: 600 15px "Playfair Display", serif; }.module-text small { max-width: 91px; color: currentColor; opacity: .7; font-size: 12px; line-height: 1.25; }.module-arrow { position: absolute; right: 11px; top: 12px; width: 14px; height: 14px; opacity: .65; }.card-clientes { color: #40573f; background: #dce4d5; }.card-orcamentos { color: #785d32; background: #f0e2c8; }.card-servicos { color: #5d6552; background: #e5e3d4; }.card-estoque { color: #56614b; background: #d5dfd1; }.card-config { color: #4a5a6b; background: #dde4ea; }.card-cerimonial { color: #3d5849; background: #cedbd0; }.card-financeiro { color: #765a2e; background: #eadfc8; }
+.module-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }.module-card { position: relative; align-items: flex-start; min-height: 119px; padding: 16px 13px; border: 1px solid transparent; border-radius: 5px; text-align: left; overflow: hidden; }.module-card::after { position: absolute; right: -21px; bottom: -26px; width: 83px; height: 83px; border: 1px solid currentColor; border-radius: 50%; content: ""; opacity: .15; }.module-icon { display: grid; place-items: center; width: 31px; height: 31px; margin-right: 9px; border-radius: 50%; background: rgba(255,255,255,.55); }.module-icon svg { width: 16px; height: 16px; stroke-width: 1.7; }.module-text { display: flex; flex-direction: column; gap: 3px; padding-top: 1px; }.module-text strong { font: 600 15px "Playfair Display", serif; }.module-text small { max-width: 91px; color: currentColor; opacity: .7; font-size: 12px; line-height: 1.25; }.module-arrow { position: absolute; right: 11px; top: 12px; width: 14px; height: 14px; opacity: .65; }.card-clientes { color: #40573f; background: #dce4d5; }.card-orcamentos { color: #785d32; background: #f0e2c8; }.card-servicos { color: #5d6552; background: #e5e3d4; }.card-estoque { color: #56614b; background: #d5dfd1; }.card-cardapios { color: #4a5a6b; background: #dde4ea; }.card-cerimonial { color: #3d5849; background: #cedbd0; }.card-financeiro { color: #765a2e; background: #eadfc8; }
 /* ==========================================================================
    BLOCO 10 — NAVEGAÇÃO INFERIOR (.bottom-nav, .nav-item)
    ========================================================================== */
@@ -1669,12 +1673,12 @@ a:focus-visible,
    com o mesmo z-index da central, o DOM decide quem ganha, e o card de quem
    ficaria por baixo é o que o botão do aviso acabou de mandar abrir. */
 #notice-panel { z-index: 7; }
-.notice-list { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 7px; }
+.notice-list { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 100%; min-width: 0; gap: 7px; }
 .notice-group { display: flex; align-items: center; gap: 7px; margin: 8px 0 1px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .notice-group svg { width: 14px; height: 14px; color: var(--gold); }
 .notice-group.is-critical { color: #a0483d; }
 .notice-group.is-critical svg { color: #a0483d; }
-.notice-row { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 11px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 4px; background: #fff; }
+.notice-row { display: flex; width: 100%; max-width: 100%; min-width: 0; align-items: center; gap: 12px; padding: 11px; overflow: hidden; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 4px; background: #fff; }
 .notice-row.is-critical { border-left-color: #a0483d; }
 .notice-icon { display: grid; flex: 0 0 auto; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--gold); background: var(--cream); }
 .notice-row.is-critical .notice-icon { color: #a0483d; background: #f7ece9; }
@@ -1683,7 +1687,13 @@ a:focus-visible,
 .notice-copy strong { overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
 .notice-row.is-critical .notice-copy strong { color: #a0483d; }
 .notice-copy span { overflow-wrap: anywhere; color: var(--muted); font-size: 12px; line-height: 1.4; }
-.notice-row .client-action-button { flex: 0 0 auto; padding: 7px 11px; font-size: 12px; }
+.notice-row .client-action-button { flex: 0 1 auto; min-width: 0; padding: 7px 11px; font-size: 12px; white-space: nowrap; }
+@media (max-width: 480px) {
+  #notice-panel > .client-form-card, #quote-reminder-panel > .client-form-card { padding-left: 16px; padding-right: 16px; }
+  .notice-row { flex-wrap: wrap; }
+  .notice-copy { flex: 1 1 calc(100% - 54px); }
+  .notice-row .client-action-button { margin-left: 42px; }
+}
 /* ==========================================================================
    BLOCO 56 — BARRA DE LEMBRETES DE COBRANÇA
    ========================================================================== */
