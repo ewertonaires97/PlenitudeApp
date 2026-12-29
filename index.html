@@ -366,6 +366,12 @@
             <button class="add-client-button" type="button" data-new-menu><i data-lucide="plus"></i><span>Novo</span></button>
           </div>
         </header>
+        <div class="client-toolbar">
+          <label class="search-field" for="menu-search">
+            <i data-lucide="search"></i>
+            <input id="menu-search" type="search" placeholder="Buscar cardápio" />
+          </label>
+        </div>
         <div class="menu-filter-row">
           <select class="catalog-filter" id="menu-category-filter" aria-label="Filtrar por categoria">
             <option value="">Todas as categorias</option>
@@ -651,7 +657,7 @@
           </div>
           <button class="icon-button" type="button" data-close-quote-reminders aria-label="Fechar lembretes"><i data-lucide="x"></i></button>
         </header>
-        <p class="field-hint">Propostas enviadas com o sinal em aberto, vencendo ou já vencidas. A mensagem diz o prazo em que a proposta está e avisa que, sem o pagamento, o evento não pode ser confirmado. O WhatsApp abre a conversa com a mensagem pronta para conferir e enviar. Só marque como enviada depois de enviá-la; cada cartão permite escrever uma mensagem só para aquele cliente.</p>
+        <p class="field-hint">Propostas com sinal em aberto. Toque em cobrar para abrir o WhatsApp com a mensagem pronta e só marque como enviada depois de enviar.</p>
         <div class="quote-reminder-toolbar">
           <button class="client-action-button quote-reminder-action" type="button" data-toggle-quote-template><i data-lucide="text-cursor-input"></i><span>Editar a mensagem padrão</span></button>
         </div>
@@ -940,10 +946,6 @@
             <i data-lucide="utensils"></i>
             <span>Mesas</span>
           </button>
-          <button class="event-tab-btn" type="button" data-ceremonial-tab="live">
-            <i data-lucide="play"></i>
-            <span>Ao Vivo</span>
-          </button>
         </div>
 
         <!-- Feedback de status -->
@@ -954,7 +956,6 @@
         <div class="event-tab-content ceremonial-tab-pane" id="ceremonial-tab-arrival" hidden></div>
         <div class="event-tab-content ceremonial-tab-pane" id="ceremonial-tab-staff" hidden></div>
         <div class="event-tab-content ceremonial-tab-pane" id="ceremonial-tab-tables" hidden></div>
-        <div class="event-tab-content ceremonial-tab-pane" id="ceremonial-tab-live" hidden></div>
       </div>
     </section>
 

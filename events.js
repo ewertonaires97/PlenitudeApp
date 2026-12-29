@@ -617,13 +617,12 @@
     if (window.plenitudePermissions && !window.plenitudePermissions.allow('eventos')) return;
 
     // O filtro pode vir de fora: "Agenda de hoje" no dashboard abre a pílula
-    // "hoje" já marcada, e o parâmetro é quem faz essa conciliação.
-    if (filter) {
-      state.activeFilter = filter;
-      document.querySelectorAll('.event-pill').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.eventFilter === filter);
-      });
-    }
+    // "hoje" já marcada. Sem parâmetro (abrir a Agenda), o padrão é "Todos",
+    // mesmo que a visita anterior tenha deixado outra pílula marcada.
+    state.activeFilter = filter || 'all';
+    document.querySelectorAll('[data-event-filter]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.eventFilter === state.activeFilter);
+    });
 
     // Abrir recarrega tudo, mesmo com o realtime ativo: a agenda é a entrada mais
     // usada do app e recarregar na abertura é o que garante que a lista não

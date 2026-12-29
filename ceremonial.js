@@ -48,11 +48,10 @@
     staff: [],
     guests: [],
     tables: [],
-    currentTab: 'timeline', // 'timeline', 'arrival', 'staff', 'tables', 'live'
+    currentTab: 'timeline', // 'timeline', 'arrival', 'staff', 'tables'
     timelineFilter: 'all', // 'all', 'pending', 'in_progress', 'completed', 'skipped'
     arrivalFilter: 'all', // 'all', 'arrived', 'pending', 'confirmed'
     arrivalSearch: '',
-    liveTimerInterval: null,
     // Qual dos dois papéis o modal está cumprindo: criar (null) ou editar (id).
     // Os formulários carregam o id num campo hidden próprio; estes campos são
     // o espelho para a interface, e por isso são limpos no close de cada modal.
@@ -921,9 +920,6 @@
                 <i data-lucide="message-circle"></i><span>WhatsApp</span>
               </a>
             ` : ''}
-            <button class="ceremonial-action-btn live" type="button" data-ceremonial-live-toggle>
-              <i data-lucide="play-circle"></i><span>Modo Ao Vivo</span>
-            </button>
           </div>
         </div>
 
@@ -999,9 +995,6 @@
         break;
       case 'tables':
         renderTablesTab(activePane);
-        break;
-      case 'live':
-        renderLiveTab(activePane);
         break;
     }
 
@@ -1167,23 +1160,9 @@
       </div>
 
       ${locked ? '' : `
-        <!-- Quick Add Inline Form -->
-        <div class="inline-form-box" style="margin-top: 16px;">
-          <h5>+ Adicionar momento rápido</h5>
-          <form id="inline-activity-form">
-            <div class="client-form-card">
-              <input type="hidden" id="inline-act-time" />
-              <input type="text" id="inline-act-title" placeholder="Nome do momento (ex.: Entrada dos Noivos)" required />
-            </div>
-            <div class="inline-form-row-3">
-              <input type="text" id="inline-act-resp" placeholder="Responsável (ex.: Cerimonialista, DJ)" />
-              <input type="text" id="inline-act-desc" placeholder="Instruções / Músicas / Detalhes" />
-            </div>
-            <button class="login-button" type="submit" style="margin-top: 6px; min-height: 38px; font-size: 10px;">
-              <span>Salvar momento no roteiro</span><i data-lucide="plus"></i>
-            </button>
-          </form>
-        </div>
+        <button class="login-button" type="button" data-open-activity-modal style="margin-top: 16px; min-height: 44px;">
+          <span>Adicionar novo momento</span><i data-lucide="plus"></i>
+        </button>
       `}
     `;
 
@@ -1207,7 +1186,6 @@
     const arrived = state.guests.filter(g => Boolean(g.arrived_at)).length;
     const pending = total - arrived;
     const confirmed = state.guests.filter(g => g.status === 'confirmed').length;
-    const percent = total > 0 ? Math.round((arrived / total) * 100) : 0;
     const locked = isEventLocked();
 
     // Filtros de convidados
@@ -1252,24 +1230,6 @@
       </div>
 
       ${locked ? lockNoticeHtml() : ''}
-
-      <!-- Painel de Estatísticas de Recepção -->
-      <div class="arrival-stats-card">
-        <div class="arrival-stat-col">
-          <strong class="stat-big-num">${arrived}</strong>
-          <span class="stat-big-label">Presentes (${percent}%)</span>
-        </div>
-        <div class="arrival-divider"></div>
-        <div class="arrival-stat-col">
-          <strong class="stat-big-num" style="color: var(--gold);">${pending}</strong>
-          <span class="stat-big-label">Aguardando</span>
-        </div>
-        <div class="arrival-divider"></div>
-        <div class="arrival-stat-col">
-          <strong class="stat-big-num" style="color: var(--muted);">${total}</strong>
-          <span class="stat-big-label">Total na Lista</span>
-        </div>
-      </div>
 
       <!-- Barra de Busca de Convidado em Tempo Real -->
       <div class="client-toolbar" style="margin-top: 12px; margin-bottom: 8px;">
@@ -1576,129 +1536,6 @@
     `;
 
     refreshIcons();
-  }
-
-  // ==========================================================================
-  // TAB 5: MODO AO VIVO (EXECUÇÃO EM TEMPO REAL)
-  // ==========================================================================
-  // Tela de quem está conduzindo o evento no dia: um momento grande na tela,
-  // o próximo embaixo e dois botões. Pensada para ser lida de longe, com o
-  // celular apoiado.
-
-  function renderLiveTab(container) {
-    if (!state.selectedEvent) {
-      container.innerHTML = '<div class="empty-clients"><p>Nenhum evento selecionado.</p></div>';
-      return;
-    }
-
-    const activities = state.activities;
-    // "Atual" é o primeiro momento pendente na ordem do roteiro, não o mais
-    // próximo do horário: quem está conduzindo decide a ordem de Wagner, e o
-    // campo de horário é só informação para consultar. Sem pendentes, a última
-    // atividade é o que fica em destaque, para a tela não esvaziar no fim.
-    const currentActivity = activities.find(a => a.status === 'pending') || activities[activities.length - 1];
-    const currentIndex = currentActivity ? activities.indexOf(currentActivity) : -1;
-    const nextActivity = currentIndex >= 0 && currentIndex + 1 < activities.length ? activities[currentIndex + 1] : null;
-
-    const completedCount = activities.filter(a => a.status === 'completed').length;
-    const totalCount = activities.length;
-    const arrivedGuests = state.guests.filter(g => Boolean(g.arrived_at)).length;
-    const totalGuests = state.guests.length;
-    const locked = isEventLocked();
-
-    container.innerHTML = `
-      <div class="ceremonial-live-container">
-        <!-- Relógio & Header Ao Vivo -->
-        <div class="live-clock-card">
-          <div class="live-clock-header">
-            <span class="live-indicator"><span class="live-dot"></span> AO VIVO</span>
-            <span class="live-event-title">${sanitizeHtml(state.selectedEvent.name)}</span>
-          </div>
-          <div class="live-digital-clock" id="live-digital-clock-display">--:--:--</div>
-          <div class="live-stats-row">
-            <span><i data-lucide="check-circle-2"></i> <strong>${completedCount}/${totalCount}</strong> momentos</span>
-            <span><i data-lucide="user-check"></i> <strong>${arrivedGuests}/${totalGuests}</strong> presentes</span>
-          </div>
-        </div>
-
-        ${!currentActivity ? `
-          <div class="empty-clients" style="padding: 30px;">
-            <p>Nenhuma atividade cadastrada para execução ao vivo.</p>
-            ${locked ? '' : `<button class="text-button" type="button" data-open-activity-modal>+ Cadastrar cronograma</button>`}
-          </div>
-        ` : `
-          <!-- Cartão do Momento Atual em Destaque -->
-          <div class="live-current-card">
-            <span class="live-step-label">MOMENTO ATUAL (${currentIndex + 1} de ${totalCount})</span>
-            <h3 class="live-current-title">${sanitizeHtml(currentActivity.title)}</h3>
-
-            ${currentActivity.responsible ? `
-              <div class="live-responsible-badge">
-                <i data-lucide="user"></i> Responsável: <strong>${sanitizeHtml(currentActivity.responsible)}</strong>
-              </div>
-            ` : ''}
-
-            ${currentActivity.description ? `
-              <div class="live-instructions-box">
-                <strong>Orientações / Músicas:</strong>
-                <p>${sanitizeHtml(currentActivity.description)}</p>
-              </div>
-            ` : ''}
-
-            <!-- Botões de Ação Imediata -->
-            <div class="live-controls-grid">
-              ${locked ? '' : `
-                <button class="live-btn complete" type="button" data-live-action="complete" data-activity-id="${currentActivity.id}">
-                  <i data-lucide="check-circle"></i>
-                  <span>Concluir Momento</span>
-                </button>
-                <button class="live-btn skip" type="button" data-live-action="skip" data-activity-id="${currentActivity.id}">
-                  <i data-lucide="fast-forward"></i>
-                  <span>Pular</span>
-                </button>
-              `}
-            </div>
-          </div>
-
-          <!-- Próximo Momento na Fila -->
-          ${nextActivity ? `
-            <div class="live-next-card">
-              <span class="live-next-label"><i data-lucide="arrow-right"></i> A SEGUIR:</span>
-              <strong class="live-next-title">${sanitizeHtml(nextActivity.title)}</strong>
-            </div>
-          ` : `
-            <div class="live-next-card end">
-              <span>🎉 Último momento da programação!</span>
-            </div>
-          `}
-        `}
-      </div>
-    `;
-
-    // Inicia relógio ao vivo
-    startLiveClock();
-    refreshIcons();
-  }
-
-  // Relógio de parede do modo ao vivo. Roda em intervalo de 1s e se autossusta:
-  // quando a aba troca, o elemento some e o próprio tick dá clearInterval, em
-  // vez de deixar um timer rodando atrás de uma tela fechada.
-  function startLiveClock() {
-    clearInterval(state.liveTimerInterval);
-    function update() {
-      const clockEl = document.getElementById('live-digital-clock-display');
-      if (!clockEl) {
-        clearInterval(state.liveTimerInterval);
-        return;
-      }
-      const now = new Date();
-      const hours = String(now.getHours()).padStart(2, '0');
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      const seconds = String(now.getSeconds()).padStart(2, '0');
-      clockEl.textContent = `${hours}:${minutes}:${seconds}`;
-    }
-    update();
-    state.liveTimerInterval = setInterval(update, 1000);
   }
 
   // ==========================================================================
@@ -3236,50 +3073,6 @@
     }
   }
 
-  // Adição rápida pela própria linha do roteiro (sem abrir modal): sempre cria
-  // um momento novo no fim, com status inicial 'pending'. É o caminho para
-  // lançar vários itens seguidos durante a montagem do cronograma.
-  async function handleInlineActivitySubmit(e) {
-    e.preventDefault();
-    if (blockIfLocked() || state.activityOrderBusy) return;
-    const sb = getSupabase();
-    if (!sb || !state.selectedEventId) return;
-
-    const time = document.getElementById('inline-act-time').value || null;
-    const title = document.getElementById('inline-act-title').value.trim();
-    const resp = document.getElementById('inline-act-resp').value.trim() || null;
-    const desc = document.getElementById('inline-act-desc').value.trim() || null;
-
-    if (!title) return;
-
-    clearActivityOrderUndo();
-    try {
-      const { error } = await sb.from('ceremonial_activities').insert({
-        event_id: state.selectedEventId,
-        position: nextActivityPosition(),
-        title,
-        scheduled_time: time,
-        responsible: resp,
-        description: desc,
-        status: 'pending'
-      });
-
-      if (error) throw error;
-      notify('Momento adicionado ao cronograma!');
-      document.getElementById('inline-act-title').value = '';
-      document.getElementById('inline-act-desc').value = '';
-
-      if (resp) {
-        await ensureResponsibleInTeam(resp);
-      }
-
-      await loadSelectedEventDetails(state.selectedEventId);
-    } catch (err) {
-      console.error('Erro ao adicionar inline:', err);
-      showSchemaError(err, 'adicionar momento');
-    }
-  }
-
   // Salva o convidado do modal (criar/editar). `arrived_at` é ligado ao
   // marcar/desmarcar a caixa de chegada: guarda o instante da entrada na
   // recepção, e não uma simples presença, porque a contagem da recepção usa
@@ -3459,7 +3252,6 @@
   function closeCeremonialPanel() {
     const panel = document.getElementById('ceremonial-panel');
     if (panel) panel.hidden = true;
-    clearInterval(state.liveTimerInterval);
   }
 
   // ==========================================================================
@@ -3502,13 +3294,6 @@
         return;
       }
 
-      // Alternar Modo Ao Vivo
-      if (target.hasAttribute('data-ceremonial-live-toggle')) {
-        e.preventDefault();
-        state.currentTab = state.currentTab === 'live' ? 'timeline' : 'live';
-        renderActiveTab();
-        return;
-      }
 
       // Filtros rápidos do Roteiro
       if (target.hasAttribute('data-timeline-filter')) {
@@ -3725,18 +3510,6 @@
         return;
       }
 
-      // Ações do Modo Ao Vivo
-      if (target.hasAttribute('data-live-action')) {
-        e.preventDefault();
-        const action = target.dataset.liveAction;
-        const actId = target.dataset.activityId;
-        if (action === 'complete') {
-          updateActivityStatus(actId, 'completed');
-        } else if (action === 'skip') {
-          updateActivityStatus(actId, 'skipped');
-        }
-        return;
-      }
     });
 
     // 2. Mudança no Seletor de Eventos
@@ -3817,12 +3590,6 @@
     const actForm = document.getElementById('ceremonial-activity-form');
     if (actForm) actForm.addEventListener('submit', handleActivitySubmit);
 
-    // inline-activity-form é renderizado dinamicamente, usa delegação
-    document.addEventListener('submit', e => {
-      if (e.target.id === 'inline-activity-form') {
-        handleInlineActivitySubmit(e);
-      }
-    });
 
     const guestForm = document.getElementById('ceremonial-guest-form');
     if (guestForm) guestForm.addEventListener('submit', handleGuestSubmit);
