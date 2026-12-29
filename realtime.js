@@ -183,10 +183,6 @@
       tables: ['inventory_items', 'inventory_movements', 'inventory_categories', 'inventory_images', 'inventory_category_links'],
       reload() {
         return Promise.all([
-          // Fora do whenVisible pelo mesmo motivo do orçamento: quem repõe um item
-          // em outro aparelho precisa tirar o aviso de estoque baixo do sino de
-          // quem está com a tela de Estoque fechada.
-          alerts()?.refresh({ force: true }),
           whenVisible('#inventory-panel', () => app()?.loadInventory()),
           whenVisible('#inventory-category-panel', () => app()?.loadInventoryCategories()),
           // O formulário de serviço lista os itens do estoque por categoria:

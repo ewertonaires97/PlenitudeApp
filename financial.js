@@ -238,12 +238,14 @@
     renderDashboard();
   }
 
-  // Abre o painel principal e garante um mês no filtro (o mês corrente), para
-  // a tela nunca abrir com o filtro vazio mostrando todos os eventos.
+  // Abre o painel principal já em "Todo o período": é a visão que a equipe
+  // confere primeiro. Desmarcar volta ao mês corrente, que fica preenchido.
   function openFinance() {
     if (!requireAccess()) return;
     panel.hidden = false;
     if (!monthInput.value) monthInput.value = localDateString().slice(0, 7);
+    allPeriods.checked = true;
+    monthInput.disabled = true;
     loadFinance();
   }
 

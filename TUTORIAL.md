@@ -565,9 +565,9 @@ if (wa) { enviarWhatsappCliente(clients.find(c => c.id === wa.dataset.whatsappCl
 | | |
 |---|---|
 | **HTML** | `index.html:207` `#inventory-panel` (lista) · `236` `#inventory-form-panel` (item) · `282` `#movement-form-panel` (movimentação) · `488` `#inventory-category-panel` (categorias) |
-| **CSS** | BLOCO 17 (linha 209) — `.inventory-row`, `.inventory-balance`, `.inventory-thumb`, `.movement-select`, `.inventory-low-filter` |
+| **CSS** | BLOCO 17 (linha 209) — `.inventory-row`, `.inventory-balance`, `.inventory-thumb`, `.movement-select` |
 | **CSS** | BLOCO 18 (linha 215) — `.inventory-filter-row` + `.image-viewer` |
-| **JS abrir** | `openInventory(options)` — `app.js:1342` |
+| **JS abrir** | `openInventory()` — `app.js:1342` |
 | **JS carregar** | `loadInventory()` — `app.js:1308` (tela) · `loadInventoryItems()` — só o dado, sem desenhar |
 | **JS cardápio do form** | `renderServiceMaterialOptions()` — `app.js:858` |
 | **JS desenhar** | **`renderInventory()` — `app.js:1276`** |
@@ -654,8 +654,8 @@ duas — foi mantido de propósito: os dois formulários são lidos lado a lado.
 | Central de avisos | `#notice-panel` (670) | BLOCO 56 (1534) | `open()` `alerts.js:358` | `render()` `alerts.js:314` |
 | Sino do topo | `.icon-button` em `.topbar` | BLOCO 56 / 52 | — | `renderBell()` `alerts.js:263` |
  
- O **alerts.js** é um sistema de "fontes" (estoque baixo, convidado pendente,
- sinal vencido). Cada fonte se cadastra com
+ O **alerts.js** é um sistema de "fontes" (convidado pendente, sinal vencido).
+ Cada fonte se cadastra com
  `window.plenitudeAlerts.register(...)` e devolve uma lista de avisos.
  
  **Nova na 024: aviso por email com o app fechado.** A migration `024_quote_expiry_notification.sql` adiciona um `pg_cron` job que roda todo dia às 08:00 BRT e envia um email (via Resend) para todos os usuários com permissão `orcamentos`. O email **não substitui** a cobrança manual — ele avisa quem opera que há cobranças esperando. O recorte é o mesmo do sino (vencendo hoje/amanhã ou vencidos), mas a coluna de carimbo é separada (`expiry_notified_at` vs `expiry_reminder_sent_at`): notificar não é resolver. Veja a seção "Sinal e lembrete de vencimento" no README para a configuração completa (Vault, Resend, pg_cron).
