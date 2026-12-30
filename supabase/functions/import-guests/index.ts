@@ -18,14 +18,12 @@ function json(body: unknown, status = 200) {
 
 const PROMPT = `Você lê listas de convidados de eventos (casamentos, aniversários, formaturas).
 Extraia TODOS os convidados da lista enviada, na ordem em que aparecem.
-Para cada convidado, devolva:
+Para cada convidado, devolva apenas:
 - name: nome completo como está na lista (corrija apenas espaços duplicados; não invente sobrenome).
-- whatsapp: telefone/WhatsApp se estiver na lista, só dígitos com DDD; senão "".
 - table: número ou nome da mesa se estiver indicado para esse convidado; senão "".
-- notes: observação curta ligada ao convidado (ex.: "criança", "vegetariano", "acompanhante de Maria"); senão "".
 Regras:
-- Acompanhante com nome próprio é um convidado separado. "Fulano e esposa" sem nome da esposa vira um convidado "Fulano" com notes "com acompanhante".
-- Ignore títulos, cabeçalhos, totais e textos que não são nomes de convidados.
+- Acompanhante com nome próprio é um convidado separado. "Fulano e esposa" sem nome da esposa vira um convidado "Fulano".
+- Ignore telefones, observações, títulos, cabeçalhos, totais e textos que não são nomes de convidados.
 - Não invente convidados nem complete dados que não estão na lista.
 - Se um nome estiver ilegível, transcreva o mais próximo que conseguir.`;
 
@@ -86,9 +84,7 @@ Deno.serve(async (req) => {
                   type: 'OBJECT',
                   properties: {
                     name: { type: 'STRING' },
-                    whatsapp: { type: 'STRING' },
                     table: { type: 'STRING' },
-                    notes: { type: 'STRING' },
                   },
                   required: ['name'],
                 },
