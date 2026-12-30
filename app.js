@@ -115,6 +115,7 @@ const menuFormTitle = document.querySelector('#menu-form-title');
 const menuFormFeedback = document.querySelector('#menu-form-feedback');
 const menuFeedback = document.querySelector('#menu-feedback');
 const menuCategoryFilter = document.querySelector('#menu-category-filter');
+const menuSearch = document.querySelector('#menu-search');
 const menuImageInput = document.querySelector('#menu-images');
 const menuImagePreviews = document.querySelector('#menu-image-previews');
 const menuCategoryOptions = document.querySelector('#menu-category-options');
@@ -1185,9 +1186,15 @@ function renderMenus() {
   // tem que decidir quais cardápios existem antes de eles serem distribuídos
   // nos blocos, ou apareceria um bloco vazio com nome de categoria.
   const selectedCategoryId = menuCategoryFilter.value;
-  const visibleMenus = menus.filter((menu) => !selectedCategoryId || menuCategoryLinks.some((link) => link.menu_id === menu.id && link.category_id === selectedCategoryId));
+  const searchTerm = menuSearch.value.trim().toLowerCase();
+  const visibleMenus = menus.filter((menu) => {
+    const matchesCategory = !selectedCategoryId || menuCategoryLinks.some((link) => link.menu_id === menu.id && link.category_id === selectedCategoryId);
+    const categoryNames = menuCategoryLinks.filter((link) => link.menu_id === menu.id).map((link) => menuCategories.find((category) => category.id === link.category_id)?.name || '');
+    const matchesSearch = [menu.name, menu.description, ...menu.serviceNames, ...categoryNames].some((value) => (value || '').toLowerCase().includes(searchTerm));
+    return matchesCategory && matchesSearch;
+  });
   if (!visibleMenus.length) {
-    menuList.innerHTML = '<div class="empty-clients">Ainda não há cardápios cadastrados.</div>';
+    menuList.innerHTML = `<div class="empty-clients">${searchTerm || selectedCategoryId ? 'Nenhum cardápio encontrado para essa busca.' : 'Ainda não há cardápios cadastrados.'}</div>`;
     return;
   }
 // O card do cardápio. A primeira imagem (a de menor sort_order) é a capa e as
@@ -1278,6 +1285,7 @@ async function loadMenus() {
 function openMenus() {
   if (!permitir('cardapios')) return;
   menuPanel.hidden = false;
+  menuSearch.value = '';
   Promise.all([loadMenus(), loadServices()]);
 }
 
@@ -1721,6 +1729,7 @@ categoryList.addEventListener('click', async (event) => {
 // O filtro de categoria redesenha a lista de cardápios, e não o formulário: o
 // formulário tem as próprias caixas de categoria, que não são o mesmo filtro.
 menuCategoryFilter.addEventListener('change', renderMenus);
+menuSearch.addEventListener('input', renderMenus);
 
 const toast = document.querySelector('.toast');
 let toastTimer;
@@ -2632,7 +2641,7 @@ function renderQuotes() {
       // aqui mostraria um número diferente do do PDF e do Financeiro, e é a
       // diferença entre duas telas do mesmo dinheiro que gera dúvida na hora
       // de fechar a proposta.
-      html += `<article class="client-row quote-card detail-trigger" data-detail-type="quote" data-detail-id="${quote.id}"><span class="client-initial"><i data-lucide="notebook-tabs"></i></span><div class="client-details"><strong>${escapeHTML(quote.name)}</strong><span>${escapeHTML(quote.venue || 'Local não informado')}</span><span>${quote.event_date || 'Sem data'} ${quote.event_time ? `· ${quote.event_time}` : ''}</span>${validity}</div><div class="client-actions"><span class="quote-total">${formatCurrency(quote.total)}</span><span class="quote-status ${quote.status}">${quoteStatusLabel(quote.status)}</span><button class="client-action" type="button" data-quote-pdf-row="${quote.id}" aria-label="Ver PDF de ${escapeHTML(quote.name)}" title="Ver PDF"><i data-lucide="file-text"></i></button><button class="client-action" type="button" data-quote-whatsapp-row="${quote.id}" aria-label="Enviar ${escapeHTML(quote.name)} por WhatsApp" title="Enviar WhatsApp"><i data-lucide="message-circle"></i></button>${reminderButton}<button class="client-action" type="button" data-edit-quote="${quote.id}" aria-label="Editar ${escapeHTML(quote.name)}" title="Editar"><i data-lucide="pencil"></i></button><button class="client-action" type="button" data-duplicate="quote" data-duplicate-id="${quote.id}" aria-label="Duplicar ${escapeHTML(quote.name)}" title="Duplicar"><i data-lucide="copy"></i></button><button class="client-action" type="button" data-delete-quote="${quote.id}" aria-label="Excluir ${escapeHTML(quote.name)}" title="Excluir"><i data-lucide="trash-2"></i></button></div></article>`;
+      html += `<article class="client-row quote-card detail-trigger" data-detail-type="quote" data-detail-id="${quote.id}"><span class="client-initial"><i data-lucide="notebook-tabs"></i></span><div class="client-details"><strong>${escapeHTML(quote.name)}</strong><span>${escapeHTML(quote.venue || 'Local não informado')}</span><span>${quote.event_date || 'Sem data'} ${quote.event_time ? `· ${quote.event_time}` : ''}</span>${validity}</div><div class="client-actions"><span class="quote-total">${formatCurrency(quote.total)}</span><span class="quote-status ${quote.status}">${quoteStatusLabel(quote.status)}</span><button class="client-action" type="button" data-quote-pdf-row="${quote.id}" aria-label="Ver PDF de ${escapeHTML(quote.name)}" title="Ver PDF"><i data-lucide="file-text"></i></button>${reminderButton}<button class="client-action" type="button" data-edit-quote="${quote.id}" aria-label="Editar ${escapeHTML(quote.name)}" title="Editar"><i data-lucide="pencil"></i></button><button class="client-action" type="button" data-duplicate="quote" data-duplicate-id="${quote.id}" aria-label="Duplicar ${escapeHTML(quote.name)}" title="Duplicar"><i data-lucide="copy"></i></button><button class="client-action" type="button" data-delete-quote="${quote.id}" aria-label="Excluir ${escapeHTML(quote.name)}" title="Excluir"><i data-lucide="trash-2"></i></button></div></article>`;
     }
   }
   quoteList.innerHTML = html;
