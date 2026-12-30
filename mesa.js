@@ -39,19 +39,64 @@
   }
 
   // ---------- Troca de frente ----------
+  // A tela inicial é a mesma do Realizações: muda só a cor (variáveis CSS),
+  // a descrição de boas-vindas, as ações rápidas e os módulos.
+  let realizacoesHome = null;
+  function snapshotHome() {
+    if (realizacoesHome) return;
+    realizacoesHome = {
+      desc: document.querySelector('.welcome-copy p:last-child')?.textContent,
+      quick: document.querySelector('.quick-actions')?.innerHTML,
+      modules: document.querySelector('.module-grid')?.innerHTML,
+      todayLabel: document.querySelector('.today-label')?.textContent,
+    };
+  }
+
   function applyFront() {
+    snapshotHome();
     const mesa = state.front === 'mesa';
     document.body.dataset.front = state.front;
     const name = document.querySelector('.brand-name');
     if (name) name.innerHTML = mesa ? 'Plenitude <strong>à Mesa</strong>' : 'Plenitude <strong>Realizações</strong>';
     const mark = document.querySelector('.topbar .brand-mark');
     if (mark) mark.textContent = mesa ? 'PM' : 'PR';
-    document.querySelectorAll('.welcome-panel, .today-row, .quick-actions, .modules-section, #quote-alert-banner')
-      .forEach((el) => { el.style.display = mesa ? 'none' : ''; });
-    let home = document.getElementById('mesa-home');
-    if (mesa && !home) { home = buildHome(); }
-    if (home) home.hidden = !mesa;
-    if (mesa) { loadAll().then(renderHome); }
+    const desc = document.querySelector('.welcome-copy p:last-child');
+    if (desc) desc.textContent = mesa
+      ? 'Mesas-postas preparadas com carinho para evangelizar.'
+      : realizacoesHome.desc;
+    const banner = document.getElementById('quote-alert-banner');
+    if (banner) banner.style.display = mesa ? 'none' : '';
+    const quick = document.querySelector('.quick-actions');
+    const grid = document.querySelector('.module-grid');
+    const todayLabel = document.querySelector('.today-label');
+    if (mesa) {
+      if (quick) quick.innerHTML = `
+        <button class="quick-action primary" type="button" data-mesa-new-event><span class="quick-icon"><i data-lucide="calendar-plus"></i></span><span>Novo evento</span></button>
+        <button class="quick-action" type="button" data-mesa-people="guest"><span class="quick-icon"><i data-lucide="user-plus"></i></span><span>Novo convidado</span></button>
+        <button class="quick-action" type="button" data-mesa-people="speaker"><span class="quick-icon"><i data-lucide="mic"></i></span><span>Novo palestrante</span></button>`;
+      if (grid) grid.innerHTML = `
+        <button class="module-card card-orcamentos" type="button" data-mesa-events><span class="module-icon"><i data-lucide="utensils"></i></span><span class="module-text"><strong>Eventos</strong><small>Temas e noites à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
+        <button class="module-card card-clientes" type="button" data-mesa-people="guest"><span class="module-icon"><i data-lucide="users-round"></i></span><span class="module-text"><strong>Convidados</strong><small>Quem senta à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
+        <button class="module-card card-servicos" type="button" data-mesa-people="speaker"><span class="module-icon"><i data-lucide="mic"></i></span><span class="module-text"><strong>Palestrantes</strong><small>Quem ministra</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
+        <button class="module-card card-cerimonial" type="button" data-mesa-agenda><span class="module-icon"><i data-lucide="calendar-clock"></i></span><span class="module-text"><strong>Agenda</strong><small>As duas frentes juntas</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
+        <button class="module-card card-estoque" type="button" data-mesa-inventory><span class="module-icon"><i data-lucide="boxes"></i></span><span class="module-text"><strong>Estoque</strong><small>Itens e disponibilidade</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>`;
+      if (todayLabel) todayLabel.textContent = 'PRÓXIMO EVENTO À MESA';
+      loadAll().then(renderToday);
+    } else {
+      if (quick) quick.innerHTML = realizacoesHome.quick;
+      if (grid) grid.innerHTML = realizacoesHome.modules;
+      if (todayLabel) todayLabel.textContent = realizacoesHome.todayLabel;
+    }
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function renderToday() {
+    if (state.front !== 'mesa') return;
+    const el = document.querySelector('.today-row strong');
+    if (!el) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const next = state.events.find((e) => e.status === 'planned' && (!e.event_date || e.event_date >= today));
+    el.textContent = next ? `${next.theme} · ${fmtDate(next.event_date)}` : 'Nenhum evento planejado';
   }
 
   function switchSheet() {
@@ -80,57 +125,6 @@
     el.querySelectorAll('[data-front]').forEach((b) => b.classList.toggle('active', b.dataset.front === state.front));
     el.hidden = false;
     if (window.lucide) window.lucide.createIcons();
-  }
-
-  // ---------- Tela inicial do À Mesa ----------
-  function buildHome() {
-    const home = document.createElement('section');
-    home.id = 'mesa-home';
-    home.innerHTML = `
-      <div class="mesa-hero">
-        <p class="eyebrow">PLENITUDE À MESA</p>
-        <h1>Mesas-postas para <em>evangelizar</em><span>.</span></h1>
-        <div id="mesa-next-event"></div>
-      </div>
-      <div class="quick-actions mesa-quick">
-        <button class="quick-action primary" type="button" data-mesa-new-event><span class="quick-icon"><i data-lucide="calendar-plus"></i></span><span>Novo evento</span></button>
-        <button class="quick-action" type="button" data-mesa-people="guest"><span class="quick-icon"><i data-lucide="user-plus"></i></span><span>Novo convidado</span></button>
-      </div>
-      <section class="modules-section">
-        <div class="section-heading"><div><p class="eyebrow">GESTÃO</p><h2>Acesse seus módulos</h2></div></div>
-        <div class="module-grid">
-          <button class="module-card" type="button" data-mesa-events><span class="module-icon"><i data-lucide="utensils"></i></span><span class="module-text"><strong>Eventos</strong><small>Temas e noites à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-          <button class="module-card" type="button" data-mesa-people="guest"><span class="module-icon"><i data-lucide="users-round"></i></span><span class="module-text"><strong>Convidados</strong><small>Quem senta à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-          <button class="module-card" type="button" data-mesa-people="speaker"><span class="module-icon"><i data-lucide="mic"></i></span><span class="module-text"><strong>Palestrantes</strong><small>Quem ministra</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-          <button class="module-card" type="button" data-mesa-agenda><span class="module-icon"><i data-lucide="calendar-clock"></i></span><span class="module-text"><strong>Agenda</strong><small>As duas frentes juntas</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-          <button class="module-card" type="button" data-mesa-inventory><span class="module-icon"><i data-lucide="boxes"></i></span><span class="module-text"><strong>Estoque</strong><small>Itens e disponibilidade</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-        </div>
-      </section>`;
-    const anchor = document.querySelector('.modules-section');
-    anchor.parentNode.insertBefore(home, anchor);
-    home.addEventListener('click', (e) => {
-      if (e.target.closest('[data-mesa-new-event]')) eventForm();
-      else if (e.target.closest('[data-mesa-events]')) eventsList();
-      else if (e.target.closest('[data-mesa-agenda]')) agenda();
-      else if (e.target.closest('[data-mesa-inventory]')) window.plenitudeApp?.openInventory?.();
-      else {
-        const p = e.target.closest('[data-mesa-people]');
-        if (p) peopleList(p.dataset.mesaPeople);
-      }
-    });
-    if (window.lucide) window.lucide.createIcons();
-    return home;
-  }
-
-  function renderHome() {
-    const el = document.getElementById('mesa-next-event');
-    if (!el) return;
-    const today = new Date().toISOString().slice(0, 10);
-    const next = state.events.find((e) => e.status === 'planned' && (!e.event_date || e.event_date >= today));
-    el.innerHTML = next
-      ? `<button type="button" class="mesa-next" data-mesa-open-event="${next.id}"><small>PRÓXIMO EVENTO · ${esc(fmtDate(next.event_date))}${next.event_time ? ` · ${fmtTime(next.event_time)}` : ''}</small><strong>${esc(next.theme)}</strong><span>${next.tables_count ? `${next.tables_count} mesas` : ''}${next.guests_per_table ? ` · ${next.guests_per_table} por mesa` : ''}</span></button>`
-      : '<p class="mesa-next-empty">Nenhum evento planejado. Toque em Novo evento para preparar a próxima noite.</p>';
-    el.querySelector('[data-mesa-open-event]')?.addEventListener('click', () => eventDetail(next.id));
   }
 
   // ---------- Pessoas (convidados e palestrantes) ----------
@@ -249,7 +243,7 @@
       const { data, error } = await q;
       if (error) { form.querySelector('.client-form-feedback').textContent = 'Não consegui salvar. Tente de novo.'; return; }
       el.hidden = true;
-      await loadAll(); renderHome();
+      await loadAll(); renderToday();
       eventDetail(event ? event.id : data.id);
     });
     form.querySelector('[data-delete]')?.addEventListener('click', async () => {
@@ -374,6 +368,17 @@
       brand.insertAdjacentHTML('beforeend', '<i data-lucide="chevron-down" class="brand-chevron"></i>');
       brand.addEventListener('click', (e) => { e.preventDefault(); switchSheet(); });
     }
+    document.addEventListener('click', (e) => {
+      if (state.front !== 'mesa') return;
+      if (e.target.closest('[data-mesa-new-event]')) eventForm();
+      else if (e.target.closest('[data-mesa-events]')) eventsList();
+      else if (e.target.closest('[data-mesa-agenda]')) agenda();
+      else if (e.target.closest('[data-mesa-inventory]')) window.plenitudeApp?.openInventory?.();
+      else {
+        const p = e.target.closest('[data-mesa-people]');
+        if (p) peopleList(p.dataset.mesaPeople);
+      }
+    });
     // Na frente À Mesa, a Agenda da barra inferior mostra as duas frentes.
     document.addEventListener('click', (e) => {
       const nav = e.target.closest('[data-nav="Agenda"]');
