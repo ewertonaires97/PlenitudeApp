@@ -109,7 +109,6 @@
             <span id="guest-import-file-name">Escolher arquivo (foto, PDF, Word ou planilha)</span>
           </label>
           <input id="guest-import-file" type="file" accept="image/*,.pdf,.docx,.xlsx,.xls,.ods,.csv,.txt" hidden />
-          <button class="client-action-button guest-import-back" type="button" id="guest-import-copy-prompt">Copiar instrução para a IA do celular</button>
           <label class="guest-import-label" for="guest-import-text">Ou cole o texto da lista</label>
           <textarea id="guest-import-text" rows="5" placeholder="Um convidado por linha, do jeito que recebeu..."></textarea>
           <p class="client-form-feedback" id="guest-import-feedback" role="alert"></p>
@@ -135,16 +134,6 @@
     el.querySelector('#guest-import-read').addEventListener('click', readList);
     el.querySelector('#guest-import-save').addEventListener('click', saveGuests);
     el.querySelector('#guest-import-back').addEventListener('click', () => showStep('source'));
-    el.querySelector('#guest-import-copy-prompt').addEventListener('click', async () => {
-      const prompt = 'Leia a lista de convidados desta foto/arquivo e devolva SOMENTE a lista, um convidado por linha, neste formato: Nome; Mesa. Se não tiver mesa, deixe só o nome. Não numere, não explique nada, não invente nomes.';
-      try {
-        await navigator.clipboard.writeText(prompt);
-        feedback('#guest-import-feedback', 'Instrução copiada. Cole na IA junto com a foto ou arquivo, copie a resposta dela e cole aqui embaixo.');
-      } catch {
-        el.querySelector('#guest-import-text').value = prompt;
-        feedback('#guest-import-feedback', 'Não consegui copiar automaticamente; a instrução está na caixa abaixo para você copiar.');
-      }
-    });
     return el;
   }
 
