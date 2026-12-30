@@ -1222,6 +1222,9 @@
         </div>
         <div class="section-actions-right">
           ${locked ? '' : `
+            <button class="add-client-button" type="button" data-open-guest-import>
+              <i data-lucide="upload"></i><span>Importar lista</span>
+            </button>
             <button class="add-client-button" type="button" data-open-guest-modal>
               <i data-lucide="user-plus"></i><span>Novo convidado</span>
             </button>
@@ -3619,6 +3622,12 @@
       if (state.selectedEventId) loadSelectedEventDetails(state.selectedEventId);
     },
     reloadEventsList: loadEventsList,
+    // Usado por guest-import.js: contexto da importação de convidados.
+    getImportContext: () => ({
+      eventId: state.selectedEventId,
+      guests: state.guests,
+      tables: state.tables
+    }),
     // Realtime: os modelos padrão são compartilhados pela equipe, então uma
     // alteração feita por outro usuário precisa chegar aqui.
     reloadTemplates: async () => {
