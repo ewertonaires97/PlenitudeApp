@@ -1912,3 +1912,4 @@ body[data-front="mesa"] { --moss: #16283c; --moss-deep: #0f1d2c; --sage: #8fa3b8
 .mesa-form, .mesa-form * { box-sizing: border-box; }
 .mesa-form input, .mesa-form textarea, .mesa-form select { width: 100%; min-width: 0; }
 .mesa-grid2 > label { min-width: 0; }
+.quick-actions[hidden], .module-grid[hidden] { display: none !important; }
