@@ -3,7 +3,7 @@
 // navegador pode responder com uma cópia velha antes da rede, e o service
 // worker aceita essa resposta como válida. O nome novo força a instalação de
 // um service worker novo, que repopula o cache e apaga o antigo.
-const CACHE_NAME = 'plenitude-static-v20';
+const CACHE_NAME = 'plenitude-static-v22';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const APP_SHELL = [
   './events.js',
   './ceremonial.js',
   './guest-import.js',
+  './push.js',
   './financial.js',
   './realtime.js',
   './navigation.js',
@@ -70,4 +71,28 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(event.request).then((cachedResponse) => cachedResponse || caches.match('./index.html')))
   );
+});
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = {}; }
+  event.waitUntil(self.registration.showNotification(data.title || 'Plenitude', {
+    body: data.body || 'Há orçamentos vencendo. Toque para cobrar.',
+    icon: './icons/icon-192.svg',
+    badge: './icons/icon-192.svg',
+    data: { url: data.url || './?lembretes=1' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || './?lembretes=1', self.location.href).href;
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const client of list) {
+      if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+        client.navigate(url);
+        return client.focus();
+      }
+    }
+    return clients.openWindow(url);
+  }));
 });

@@ -402,6 +402,16 @@
             <span class="client-details"><strong>Categorias de itens</strong><span>Agrupam os itens do estoque, como Louças, Taças e Toalhas</span></span>
             <i data-lucide="chevron-right" class="settings-chevron"></i>
           </button>
+          <button class="client-row settings-item" type="button" id="push-settings-row" hidden>
+            <span class="client-initial"><i data-lucide="bell-ring"></i></span>
+            <span class="client-details"><strong>Notificações de orçamentos vencendo</strong><span id="push-settings-state">Toque para ativar o aviso diário</span></span>
+            <i data-lucide="chevron-right" class="settings-chevron"></i>
+          </button>
+          <button class="client-row settings-item" type="button" id="push-test-row" hidden>
+            <span class="client-initial"><i data-lucide="send"></i></span>
+            <span class="client-details"><strong>Enviar notificação de teste</strong><span>Confere se o aviso chega neste aparelho</span></span>
+            <i data-lucide="chevron-right" class="settings-chevron"></i>
+          </button>
           <button class="client-row settings-item" type="button" data-permission="usuarios" data-open-users>
             <span class="client-initial"><i data-lucide="shield-check"></i></span>
             <span class="client-details"><strong>Usuários e acessos</strong><span>Quem entra no app e quais telas cada pessoa abre</span></span>
@@ -1171,6 +1181,7 @@
         document.write('<script src="events.js"><\/script>');
         document.write('<script src="ceremonial.js"><\/script>');
         document.write('<script src="guest-import.js"><\/script>');
+        document.write('<script src="push.js"><\/script>');
         document.write('<script src="financial.js"><\/script>');
       }
     </script>
