@@ -78,7 +78,6 @@
         <button class="module-card card-orcamentos" type="button" data-mesa-events><span class="module-icon"><i data-lucide="utensils"></i></span><span class="module-text"><strong>Eventos</strong><small>Temas e noites à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
         <button class="module-card card-clientes" type="button" data-mesa-people="guest"><span class="module-icon"><i data-lucide="users-round"></i></span><span class="module-text"><strong>Convidados</strong><small>Quem senta à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
         <button class="module-card card-servicos" type="button" data-mesa-people="speaker"><span class="module-icon"><i data-lucide="mic"></i></span><span class="module-text"><strong>Palestrantes</strong><small>Quem ministra</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-        <button class="module-card card-cerimonial" type="button" data-mesa-agenda><span class="module-icon"><i data-lucide="calendar-clock"></i></span><span class="module-text"><strong>Agenda</strong><small>As duas frentes juntas</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
         <button class="module-card card-estoque" type="button" data-mesa-inventory><span class="module-icon"><i data-lucide="boxes"></i></span><span class="module-text"><strong>Estoque</strong><small>Itens e disponibilidade</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>`;
       if (todayLabel) todayLabel.textContent = 'PRÓXIMO EVENTO À MESA';
       loadAll().then(renderToday);
@@ -336,29 +335,99 @@
   }
 
   // ---------- Agenda das duas frentes ----------
+  // Mesmo layout da agenda do Realizações (busca, status, pílulas e cards com
+  // caixa de data); mudam as cores e as características de cada frente.
+  const MONTHS = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+  const STATUS = { planned: 'Planejado', in_progress: 'Em andamento', completed: 'Realizado', done: 'Realizado', cancelled: 'Cancelado' };
+  function countdown(date) {
+    if (!date) return '';
+    const days = Math.round((new Date(`${date}T12:00:00`) - new Date(`${new Date().toISOString().slice(0,10)}T12:00:00`)) / 86400000);
+    if (days === 0) return 'hoje';
+    if (days === 1) return 'amanhã';
+    if (days > 1) return `em ${days} dias`;
+    if (days === -1) return 'ontem';
+    return `há ${-days} dias`;
+  }
+  function eventCard(i) {
+    const d = i.date ? new Date(`${i.date}T12:00:00`) : null;
+    return `<article class="event-card" ${i.mesa ? `data-mesa-event="${i.id}" style="cursor:pointer"` : ''}>
+      <div class="event-date-box"><span class="event-day">${d ? d.getDate() : '--'}</span>
+      <span class="event-month">${d ? MONTHS[d.getMonth()] : '---'}</span>
+      ${countdown(i.date) ? `<span class="event-countdown">${countdown(i.date)}</span>` : ''}</div>
+      <div class="event-card-body">
+        <div class="event-card-heading"><h3 class="event-card-title">${esc(i.title)}</h3></div>
+        ${i.meta ? `<div class="event-meta-line"><i data-lucide="${i.metaIcon}"></i><span>${esc(i.meta)}</span></div>` : ''}
+        ${i.venue ? `<div class="event-meta-line"><i data-lucide="map-pin"></i><span>${esc(i.venue)}</span></div>` : ''}
+        ${i.time ? `<div class="event-meta-line"><i data-lucide="clock"></i><span>${fmtTime(i.time)}</span></div>` : ''}
+        <div class="event-badges-row">
+          <span class="event-status-badge ${i.status === 'done' ? 'completed' : i.status}">${STATUS[i.status] || i.status}</span>
+          <span class="mesa-front-tag ${i.mesa ? 'mesa' : ''}">${i.front}</span>
+        </div>
+      </div></article>`;
+  }
+
   async function agenda() {
     await loadAll();
     const { data: realizacoes } = await sb().from('events')
-      .select('id, name, event_date, event_time, venue, status')
+      .select('id, name, event_date, event_time, venue, status, clients ( name )')
       .order('event_date', { ascending: true });
     const items = [
-      ...(realizacoes || []).filter((e) => e.status !== 'cancelled').map((e) => ({
-        date: e.event_date, time: e.event_time, title: e.name || 'Evento', venue: e.venue, front: 'Realizações', mesa: false,
+      ...(realizacoes || []).map((e) => ({
+        date: e.event_date, time: e.event_time, title: e.name || 'Evento', venue: e.venue,
+        status: e.status, front: 'Realizações', mesa: false,
+        meta: e.clients?.name, metaIcon: 'user',
       })),
-      ...state.events.filter((e) => e.status !== 'cancelled').map((e) => ({
-        date: e.event_date, time: e.event_time, title: e.theme, venue: e.venue, front: 'À Mesa', mesa: true, id: e.id,
+      ...state.events.map((e) => ({
+        date: e.event_date, time: e.event_time, title: e.theme, venue: e.venue,
+        status: e.status, front: 'À Mesa', mesa: true, id: e.id,
+        meta: [e.tables_count ? `${e.tables_count} mesas-postas` : '', e.guests_per_table ? `${e.guests_per_table} por mesa` : '', e.colors || ''].filter(Boolean).join(' · '),
+        metaIcon: 'utensils',
       })),
     ].sort((a, b) => `${a.date || '9999'}${a.time || ''}`.localeCompare(`${b.date || '9999'}${b.time || ''}`));
     panel('mesa-agenda-panel', 'Agenda', 'AS DUAS FRENTES');
-    body('mesa-agenda-panel').innerHTML = `<p class="field-hint">Compromissos do Realizações e do À Mesa juntos, pra não sobrepor eventos no mesmo horário.</p>
-      <div class="client-list">${items.length ? items.map((i) => `
-        <button class="client-row" type="button" ${i.mesa ? `data-mesa-event="${i.id}"` : 'disabled'}>
-          <span class="client-initial ${i.mesa ? 'mesa-initial' : ''}"><i data-lucide="${i.mesa ? 'utensils' : 'sparkles'}"></i></span>
-          <span class="client-details"><strong>${esc(i.title)}</strong><span>${esc(fmtDate(i.date))}${i.time ? ` · ${fmtTime(i.time)}` : ''}${i.venue ? ` · ${esc(i.venue)}` : ''}</span></span>
-          <span class="mesa-front-tag ${i.mesa ? 'mesa' : ''}">${i.front}</span></button>`).join('')
-        : '<p class="field-hint">Nenhum compromisso nas duas frentes.</p>'}</div>`;
-    body('mesa-agenda-panel').querySelectorAll('[data-mesa-event]').forEach((b) =>
-      b.addEventListener('click', () => eventDetail(b.dataset.mesaEvent)));
+    let filter = 'all', status = '', query = '';
+    const render = () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const list = items.filter((i) => {
+        if (status && i.status !== status && !(status === 'completed' && i.status === 'done')) return false;
+        if (filter === 'upcoming' && (!i.date || i.date < today || ['completed','done','cancelled'].includes(i.status))) return false;
+        if (filter === 'today' && i.date !== today) return false;
+        if (filter === 'completed' && !['completed','done'].includes(i.status)) return false;
+        if (query && !`${i.title} ${i.venue || ''} ${i.meta || ''}`.toLowerCase().includes(query)) return false;
+        return true;
+      });
+      body('mesa-agenda-panel').querySelector('.event-list').innerHTML = list.length
+        ? list.map(eventCard).join('')
+        : '<div class="empty-clients"><p>Nenhum evento encontrado para os filtros selecionados.</p></div>';
+      body('mesa-agenda-panel').querySelectorAll('[data-mesa-event]').forEach((c) =>
+        c.addEventListener('click', () => eventDetail(c.dataset.mesaEvent)));
+      if (window.lucide) window.lucide.createIcons();
+    };
+    body('mesa-agenda-panel').innerHTML = `
+      <p class="field-hint" style="margin: 0 0 10px;">Compromissos do Realizações e do À Mesa juntos, pra não sobrepor eventos no mesmo horário.</p>
+      <div class="client-toolbar">
+        <label class="search-field"><i data-lucide="search"></i><input type="search" placeholder="Buscar por tema, evento ou local" data-agenda-search></label>
+        <select class="catalog-filter" aria-label="Filtrar por status" data-agenda-status>
+          <option value="">Todos os status</option><option value="planned">Planejados</option>
+          <option value="completed">Realizados</option><option value="cancelled">Cancelados</option>
+        </select>
+      </div>
+      <div class="event-filter-pills">
+        <button class="event-pill active" type="button" data-agenda-filter="all">Todos</button>
+        <button class="event-pill" type="button" data-agenda-filter="upcoming">Próximos</button>
+        <button class="event-pill" type="button" data-agenda-filter="today">Hoje</button>
+        <button class="event-pill" type="button" data-agenda-filter="completed">Realizados</button>
+      </div>
+      <div class="client-list event-list"></div>`;
+    const b = body('mesa-agenda-panel');
+    b.querySelector('[data-agenda-search]').addEventListener('input', (e) => { query = e.target.value.toLowerCase().trim(); render(); });
+    b.querySelector('[data-agenda-status]').addEventListener('change', (e) => { status = e.target.value; render(); });
+    b.querySelectorAll('[data-agenda-filter]').forEach((btn) => btn.addEventListener('click', () => {
+      filter = btn.dataset.agendaFilter;
+      b.querySelectorAll('[data-agenda-filter]').forEach((x) => x.classList.toggle('active', x === btn));
+      render();
+    }));
+    render();
     open('mesa-agenda-panel');
   }
 
