@@ -1854,3 +1854,24 @@ a:focus-visible,
    .finance-share-row .finance-share-person { grid-column: 1 / -1; }
    .finance-share-preview { justify-self: start; }
 }
+
+/* Importação de convidados com IA */
+.guest-import-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(30, 34, 28, .45); }
+.guest-import-overlay[hidden] { display: none; }
+.guest-import-card { width: min(100%, 520px); max-height: 92dvh; overflow-y: auto; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; background: var(--paper, #fcfaf6); }
+@media (min-width: 600px) { .guest-import-overlay { align-items: center; } .guest-import-card { border-radius: 14px; } }
+.guest-import-file { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px; border: 1px dashed var(--line); border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.guest-import-file svg { flex: 0 0 auto; width: 20px; height: 20px; color: var(--moss); }
+.guest-import-label { display: block; margin: 14px 0 6px; font-size: 12px; font-weight: 700; }
+#guest-import-text { width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 4px; outline: none; background: #fff; font: inherit; font-size: 13px; resize: vertical; }
+#guest-import-read, #guest-import-save { width: 100%; margin-top: 10px; min-height: 46px; }
+.guest-import-back { width: 100%; margin-top: 8px; min-height: 42px; }
+.guest-import-list { display: grid; gap: 8px; margin-top: 10px; }
+.guest-import-row { display: flex; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.guest-import-row.is-duplicate { opacity: .75; }
+.guest-import-check { display: flex; align-items: flex-start; padding-top: 10px; }
+.guest-import-check input { width: 20px; height: 20px; accent-color: var(--moss); }
+.guest-import-fields { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.guest-import-fields input { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; outline: none; background: #fff; font: inherit; font-size: 13px; }
+.guest-import-sub { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 6px; }
+.guest-import-dup { font-size: 11px; font-weight: 700; color: #a0483d; }
