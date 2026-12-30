@@ -41,19 +41,34 @@
   // ---------- Troca de frente ----------
   // A tela inicial é a mesma do Realizações: muda só a cor (variáveis CSS),
   // a descrição de boas-vindas, as ações rápidas e os módulos.
-  let realizacoesHome = null;
-  function snapshotHome() {
-    if (realizacoesHome) return;
-    realizacoesHome = {
+  let mesaHomeEls = null;
+  function buildMesaHome() {
+    if (mesaHomeEls) return mesaHomeEls;
+    const quick = document.createElement('section');
+    quick.className = 'quick-actions';
+    quick.innerHTML = `
+        <button class="quick-action primary" type="button" data-mesa-new-event><span class="quick-icon"><i data-lucide="calendar-plus"></i></span><span>Novo evento</span></button>
+        <button class="quick-action" type="button" data-mesa-people="guest"><span class="quick-icon"><i data-lucide="user-plus"></i></span><span>Novo convidado</span></button>
+        <button class="quick-action" type="button" data-mesa-people="speaker"><span class="quick-icon"><i data-lucide="mic"></i></span><span>Novo palestrante</span></button>`;
+    const grid = document.createElement('div');
+    grid.className = 'module-grid';
+    grid.innerHTML = `
+        <button class="module-card card-orcamentos" type="button" data-mesa-events><span class="module-icon"><i data-lucide="utensils"></i></span><span class="module-text"><strong>Eventos</strong><small>Temas e noites à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
+        <button class="module-card card-clientes" type="button" data-mesa-people="guest"><span class="module-icon"><i data-lucide="users-round"></i></span><span class="module-text"><strong>Convidados</strong><small>Quem senta à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
+        <button class="module-card card-servicos" type="button" data-mesa-people="speaker"><span class="module-icon"><i data-lucide="mic"></i></span><span class="module-text"><strong>Palestrantes</strong><small>Quem ministra</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
+        <button class="module-card card-estoque" type="button" data-mesa-inventory><span class="module-icon"><i data-lucide="boxes"></i></span><span class="module-text"><strong>Estoque</strong><small>Itens e disponibilidade</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>`;
+    const origQuick = document.querySelector('.quick-actions');
+    const origGrid = document.querySelector('.module-grid');
+    origQuick.parentNode.insertBefore(quick, origQuick.nextSibling);
+    origGrid.parentNode.insertBefore(grid, origGrid.nextSibling);
+    mesaHomeEls = { quick, grid, origQuick, origGrid,
       desc: document.querySelector('.welcome-copy p:last-child')?.textContent,
-      quick: document.querySelector('.quick-actions')?.innerHTML,
-      modules: document.querySelector('.module-grid')?.innerHTML,
-      todayLabel: document.querySelector('.today-label')?.textContent,
-    };
+      todayLabel: document.querySelector('.today-label')?.textContent };
+    return mesaHomeEls;
   }
 
   function applyFront() {
-    snapshotHome();
+    const els = buildMesaHome();
     const mesa = state.front === 'mesa';
     document.body.dataset.front = state.front;
     const name = document.querySelector('.brand-name');
@@ -63,29 +78,18 @@
     const desc = document.querySelector('.welcome-copy p:last-child');
     if (desc) desc.textContent = mesa
       ? 'Mesas-postas preparadas com carinho para evangelizar.'
-      : realizacoesHome.desc;
+      : els.desc;
     const banner = document.getElementById('quote-alert-banner');
     if (banner) banner.style.display = mesa ? 'none' : '';
-    const quick = document.querySelector('.quick-actions');
-    const grid = document.querySelector('.module-grid');
+    // Esconde/mostra sem recriar os botões do Realizações: recriar apagaria
+    // os cliques que o app.js ligou neles.
+    els.quick.hidden = !mesa;
+    els.grid.hidden = !mesa;
+    els.origQuick.hidden = mesa;
+    els.origGrid.hidden = mesa;
     const todayLabel = document.querySelector('.today-label');
-    if (mesa) {
-      if (quick) quick.innerHTML = `
-        <button class="quick-action primary" type="button" data-mesa-new-event><span class="quick-icon"><i data-lucide="calendar-plus"></i></span><span>Novo evento</span></button>
-        <button class="quick-action" type="button" data-mesa-people="guest"><span class="quick-icon"><i data-lucide="user-plus"></i></span><span>Novo convidado</span></button>
-        <button class="quick-action" type="button" data-mesa-people="speaker"><span class="quick-icon"><i data-lucide="mic"></i></span><span>Novo palestrante</span></button>`;
-      if (grid) grid.innerHTML = `
-        <button class="module-card card-orcamentos" type="button" data-mesa-events><span class="module-icon"><i data-lucide="utensils"></i></span><span class="module-text"><strong>Eventos</strong><small>Temas e noites à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-        <button class="module-card card-clientes" type="button" data-mesa-people="guest"><span class="module-icon"><i data-lucide="users-round"></i></span><span class="module-text"><strong>Convidados</strong><small>Quem senta à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-        <button class="module-card card-servicos" type="button" data-mesa-people="speaker"><span class="module-icon"><i data-lucide="mic"></i></span><span class="module-text"><strong>Palestrantes</strong><small>Quem ministra</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
-        <button class="module-card card-estoque" type="button" data-mesa-inventory><span class="module-icon"><i data-lucide="boxes"></i></span><span class="module-text"><strong>Estoque</strong><small>Itens e disponibilidade</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>`;
-      if (todayLabel) todayLabel.textContent = 'PRÓXIMO EVENTO À MESA';
-      loadAll().then(renderToday);
-    } else {
-      if (quick) quick.innerHTML = realizacoesHome.quick;
-      if (grid) grid.innerHTML = realizacoesHome.modules;
-      if (todayLabel) todayLabel.textContent = realizacoesHome.todayLabel;
-    }
+    if (todayLabel) todayLabel.textContent = mesa ? 'PRÓXIMO EVENTO À MESA' : els.todayLabel;
+    if (mesa) loadAll().then(renderToday);
     if (window.lucide) window.lucide.createIcons();
   }
 
