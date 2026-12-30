@@ -75,7 +75,7 @@
       await refresh();
     } catch (err) {
       console.error('push', err);
-      label('Não consegui ativar agora. Tente de novo em instantes.');
+      label(`Não consegui ativar: ${err?.message || err?.name || 'erro desconhecido'}`);
     }
   }
 
