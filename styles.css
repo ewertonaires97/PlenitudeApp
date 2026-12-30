@@ -985,8 +985,8 @@ body.is-dragging-activity { cursor: grabbing; user-select: none; -webkit-user-se
 .staff-contact-link.wa { color: #fff; background: #25d366; }
 .staff-contact-link.email { color: var(--ink); background: var(--sage-light); }
 .staff-contact-link svg { width: 11px; height: 11px; }
-.staff-card-actions { position: absolute; top: 12px; right: 12px; display: flex; gap: 2px; }
-.staff-card-actions .client-action { width: 24px; height: 24px; }
+.staff-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; max-width: 100%; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); }
+.staff-card-actions .client-action { width: 28px; height: 28px; flex-shrink: 0; } .staff-card-actions .client-action svg { width: 15px; height: 15px; }
 
 /* Mesas do Salão */
 .ceremonial-tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -1161,8 +1161,7 @@ body.is-dragging-activity { cursor: grabbing; user-select: none; -webkit-user-se
    .staff-notes { font-size: 12px; }
    .staff-contact-link { padding: 3px 6px; font-size: 12px; }
   .staff-contact-link svg { width: 9px; height: 9px; }
-  .staff-card-actions { top: 8px; right: 8px; }
-  .staff-card-actions .client-action { width: 22px; height: 22px; }
+  .staff-card-actions .client-action { width: 28px; height: 28px; }
 
   /* Mesas – grid em coluna única no mobile */
   .ceremonial-tables-grid { grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; }
