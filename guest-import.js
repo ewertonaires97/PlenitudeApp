@@ -109,10 +109,11 @@
             <span id="guest-import-file-name">Escolher arquivo (foto, PDF, Word ou planilha)</span>
           </label>
           <input id="guest-import-file" type="file" accept="image/*,.pdf,.docx,.xlsx,.xls,.ods,.csv,.txt" hidden />
+          <button class="client-action-button guest-import-back" type="button" id="guest-import-copy-prompt">Copiar instrução para a IA do celular</button>
           <label class="guest-import-label" for="guest-import-text">Ou cole o texto da lista</label>
           <textarea id="guest-import-text" rows="5" placeholder="Um convidado por linha, do jeito que recebeu..."></textarea>
           <p class="client-form-feedback" id="guest-import-feedback" role="alert"></p>
-          <button class="login-button" type="button" id="guest-import-read"><span>Ler lista com IA</span><i data-lucide="sparkles"></i></button>
+          <button class="login-button" type="button" id="guest-import-read"><span>Ler lista</span><i data-lucide="sparkles"></i></button>
         </div>
         <div id="guest-import-step-review" hidden>
           <p class="field-hint" id="guest-import-summary"></p>
@@ -134,6 +135,16 @@
     el.querySelector('#guest-import-read').addEventListener('click', readList);
     el.querySelector('#guest-import-save').addEventListener('click', saveGuests);
     el.querySelector('#guest-import-back').addEventListener('click', () => showStep('source'));
+    el.querySelector('#guest-import-copy-prompt').addEventListener('click', async () => {
+      const prompt = 'Leia a lista de convidados desta foto/arquivo e devolva SOMENTE a lista, um convidado por linha, neste formato: Nome; Mesa. Se não tiver mesa, deixe só o nome. Não numere, não explique nada, não invente nomes.';
+      try {
+        await navigator.clipboard.writeText(prompt);
+        feedback('#guest-import-feedback', 'Instrução copiada. Cole na IA junto com a foto ou arquivo, copie a resposta dela e cole aqui embaixo.');
+      } catch {
+        el.querySelector('#guest-import-text').value = prompt;
+        feedback('#guest-import-feedback', 'Não consegui copiar automaticamente; a instrução está na caixa abaixo para você copiar.');
+      }
+    });
     return el;
   }
 
@@ -159,6 +170,27 @@
     if (window.lucide) window.lucide.createIcons();
   }
 
+
+  // Texto colado é lido no próprio aparelho, sem IA: aceita "Nome; Mesa" e
+  // também lista simples, um nome por linha, com a mesa escrita na linha.
+  function parsePastedList(text) {
+    return text.split(/\r?\n/).map((raw) => {
+      let line = raw.replace(/\*\*/g, '').replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim();
+      if (!line) return null;
+      let name = '', table = '';
+      if (/[;|\t]/.test(line)) {
+        const parts = line.split(/[;|\t]/).map((x) => x.trim());
+        name = parts[0] || '';
+        table = (parts[1] || '').replace(/^mesa\s*/i, '');
+      } else {
+        const mesa = line.match(/\bmesa\s*([\w-]+)/i);
+        if (mesa) { table = mesa[1]; line = line.replace(mesa[0], ' '); }
+        name = line.replace(/\([^)]*\)/g, ' ').replace(/\s*[-–—]\s*$/, '').replace(/\s+/g, ' ').trim();
+      }
+      return name ? { name, table } : null;
+    }).filter(Boolean);
+  }
+
   async function readList() {
     if (busy) return;
     const el = modal();
@@ -167,7 +199,14 @@
     feedback('#guest-import-feedback', 'Lendo a lista... pode levar alguns segundos.');
     try {
       const file = el.querySelector('#guest-import-file').files[0] || null;
-      const payload = await buildPayload(file, el.querySelector('#guest-import-text').value);
+      const pasted = el.querySelector('#guest-import-text').value;
+      if (!file && pasted.trim()) {
+        const guests = parsePastedList(pasted);
+        if (!guests.length) throw new Error('Não encontrei convidados nesse texto. Cole um convidado por linha.');
+        finishReview(guests);
+        return;
+      }
+      const payload = await buildPayload(file, pasted);
       const sb = supabase();
       if (!sb) throw new Error('Sem conexão com o banco. Recarregue o app e tente de novo.');
       const { data, error } = await sb.functions.invoke('import-guests', { body: payload });
@@ -178,24 +217,26 @@
       }
       const guests = Array.isArray(data?.guests) ? data.guests.filter((g) => g && String(g.name || '').trim()) : [];
       if (!guests.length) throw new Error('Não encontrei convidados nesse arquivo. Confira se a lista está legível e tente de novo.');
-      const ctx = window.plenitudeCeremonial.getImportContext();
-      const existing = new Set(ctx.guests.map((g) => norm(g.name)));
-      reviewGuests = guests.map((g) => ({
-        name: String(g.name).trim(),
-        whatsapp: String(g.whatsapp || '').trim(),
-        table: String(g.table || '').trim(),
-        notes: String(g.notes || '').trim(),
-        duplicate: existing.has(norm(g.name)),
-        selected: !existing.has(norm(g.name))
-      }));
-      renderReview();
-      showStep('review');
-      feedback('#guest-import-feedback', '');
+      finishReview(guests);
     } catch (err) {
       feedback('#guest-import-feedback', err.message || 'Não consegui ler a lista.');
     } finally {
       busy = false; btn.disabled = false;
     }
+  }
+
+  function finishReview(guests) {
+    const ctx = window.plenitudeCeremonial.getImportContext();
+    const existing = new Set(ctx.guests.map((g) => norm(g.name)));
+    reviewGuests = guests.map((g) => ({
+      name: String(g.name).trim(),
+      table: String(g.table || '').trim(),
+      duplicate: existing.has(norm(g.name)),
+      selected: !existing.has(norm(g.name))
+    }));
+    renderReview();
+    showStep('review');
+    feedback('#guest-import-feedback', '');
   }
 
   function renderReview() {
@@ -211,11 +252,7 @@
         </label>
         <div class="guest-import-fields">
           <input type="text" data-import-name="${i}" value="${esc(g.name)}" aria-label="Nome do convidado" />
-          <div class="guest-import-sub">
-            <input type="tel" data-import-whatsapp="${i}" value="${esc(g.whatsapp)}" placeholder="WhatsApp" aria-label="WhatsApp" />
-            <input type="text" data-import-table="${i}" value="${esc(g.table)}" placeholder="Mesa" aria-label="Mesa" />
-          </div>
-          ${g.notes ? `<input type="text" data-import-notes="${i}" value="${esc(g.notes)}" placeholder="Observação" aria-label="Observação" />` : ''}
+          <input type="text" data-import-table="${i}" value="${esc(g.table)}" placeholder="Mesa (se houver)" aria-label="Mesa" />
           ${g.duplicate ? '<span class="guest-import-dup">Já está na lista</span>' : ''}
         </div>
       </div>`).join('');
@@ -229,20 +266,18 @@
     const rows = reviewGuests.map((g, i) => ({
       selected: el.querySelector(`[data-import-selected="${i}"]`).checked,
       name: el.querySelector(`[data-import-name="${i}"]`).value.trim(),
-      whatsapp: el.querySelector(`[data-import-whatsapp="${i}"]`).value.trim(),
-      table: el.querySelector(`[data-import-table="${i}"]`).value.trim(),
-      notes: el.querySelector(`[data-import-notes="${i}"]`)?.value.trim() || ''
+      table: el.querySelector(`[data-import-table="${i}"]`).value.trim()
     })).filter((g) => g.selected && g.name);
     if (!rows.length) { feedback('#guest-import-review-feedback', 'Marque pelo menos um convidado para salvar.'); return; }
 
     const payload = rows.map((g) => {
       const tableKey = norm(g.table).replace(/^mesa\s*/, '');
       const table = ctx.tables.find((t) => norm(t.table_number).replace(/^mesa\s*/, '') === tableKey && tableKey);
-      const notes = [g.notes, !table && g.table ? `Mesa ${g.table.replace(/^mesa\s*/i, '')}` : ''].filter(Boolean).join(' · ') || null;
+      const notes = !table && g.table ? `Mesa ${g.table.replace(/^mesa\s*/i, '')}` : null;
       return {
         event_id: ctx.eventId,
         name: g.name,
-        whatsapp: g.whatsapp || null,
+        whatsapp: null,
         table_id: table ? table.id : null,
         status: 'confirmed',
         arrived_at: null,
