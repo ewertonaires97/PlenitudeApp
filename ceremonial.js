@@ -1222,6 +1222,9 @@
         </div>
         <div class="section-actions-right">
           ${locked ? '' : `
+            <button class="add-client-button" type="button" data-open-guest-import>
+              <i data-lucide="upload"></i><span>Importar lista</span>
+            </button>
             <button class="add-client-button" type="button" data-open-guest-modal>
               <i data-lucide="user-plus"></i><span>Novo convidado</span>
             </button>
@@ -1401,20 +1404,17 @@
                 <p class="staff-notes">${sanitizeHtml(member.notes)}</p>
               ` : ''}
 
-              <div class="staff-contacts-row">
+              <div class="staff-card-actions">
                 ${member.whatsapp ? `
-                  <a class="staff-contact-link wa" href="https://wa.me/${waClean}" target="_blank" rel="noopener noreferrer">
-                    <i data-lucide="message-circle"></i> <span>WhatsApp</span>
+                  <a class="client-action whatsapp-action" href="https://wa.me/${waClean}" target="_blank" rel="noopener noreferrer" title="WhatsApp">
+                    <i data-lucide="message-circle"></i>
                   </a>
                 ` : ''}
                 ${member.email ? `
-                  <a class="staff-contact-link email" href="mailto:${sanitizeHtml(member.email)}">
-                    <i data-lucide="mail"></i> <span>E-mail</span>
+                  <a class="client-action" href="mailto:${sanitizeHtml(member.email)}" title="E-mail">
+                    <i data-lucide="mail"></i>
                   </a>
                 ` : ''}
-              </div>
-
-              <div class="staff-card-actions">
                 ${locked ? '' : `
                   <button class="client-action" type="button" data-edit-staff="${member.id}" title="Editar dados">
                     <i data-lucide="pencil"></i>
@@ -3622,6 +3622,12 @@
       if (state.selectedEventId) loadSelectedEventDetails(state.selectedEventId);
     },
     reloadEventsList: loadEventsList,
+    // Usado por guest-import.js: contexto da importação de convidados.
+    getImportContext: () => ({
+      eventId: state.selectedEventId,
+      guests: state.guests,
+      tables: state.tables
+    }),
     // Realtime: os modelos padrão são compartilhados pela equipe, então uma
     // alteração feita por outro usuário precisa chegar aqui.
     reloadTemplates: async () => {
