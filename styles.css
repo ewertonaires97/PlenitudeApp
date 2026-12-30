@@ -1875,3 +1875,40 @@ a:focus-visible,
 .guest-import-fields input { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; outline: none; background: #fff; font: inherit; font-size: 13px; }
 .guest-import-sub { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 6px; }
 .guest-import-dup { font-size: 11px; font-weight: 700; color: #a0483d; }
+
+/* Plenitude à Mesa: azul-marinho no lugar do verde, dourado e creme iguais. */
+body[data-front="mesa"] { --moss: #16283c; --moss-deep: #0f1d2c; --sage: #8fa3b8; --sage-light: #dde5ee; }
+.brand-chevron { width: 16px; height: 16px; color: var(--gold); }
+.front-switch { position: fixed; inset: 0; z-index: 60; background: rgba(15, 29, 44, .55); display: flex; align-items: flex-end; }
+.front-switch[hidden] { display: none; }
+.front-switch-card { width: 100%; max-width: 480px; margin: 0 auto; background: var(--paper); border-radius: 18px 18px 0 0; padding: 18px 18px 28px; }
+.front-switch-title { font-weight: 700; color: var(--moss); margin: 0 0 12px; }
+.front-switch-card button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: 10px; text-align: left; cursor: pointer; }
+.front-switch-card button span:nth-child(2) { flex: 1; display: flex; flex-direction: column; }
+.front-switch-card small { color: var(--muted); }
+.front-switch-card .front-check { visibility: hidden; color: var(--gold); }
+.front-switch-card button.active .front-check { visibility: visible; }
+.mesa-mark { background: #16283c !important; }
+.mesa-hero { background: linear-gradient(135deg, #16283c, #243d59); color: var(--cream); border-radius: 18px; padding: 24px 20px; margin: 14px 0; }
+.mesa-hero h1 { font-size: 26px; margin: 4px 0 14px; }
+.mesa-hero h1 em { color: var(--gold); }
+.mesa-hero .eyebrow { color: var(--gold); }
+.mesa-next { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; background: rgba(246,241,232,.1); border: 1px solid rgba(179,138,77,.55); color: var(--cream); border-radius: 12px; padding: 12px; cursor: pointer; }
+.mesa-next small { color: var(--gold); letter-spacing: .06em; }
+.mesa-next-empty { color: var(--sage-light); margin: 0; }
+.mesa-add { width: 100%; margin: 10px 0; justify-content: center; }
+.mesa-form { display: flex; flex-direction: column; gap: 12px; }
+.mesa-form label { display: flex; flex-direction: column; gap: 5px; font-weight: 600; color: var(--moss); }
+.mesa-form input, .mesa-form textarea, .mesa-form select { padding: 11px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; }
+.mesa-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mesa-info { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.mesa-info div { display: flex; flex-direction: column; }
+.mesa-info small { color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+.mesa-subtitle { color: var(--moss); margin: 20px 0 8px; }
+.mesa-danger { color: #a33; }
+.mesa-front-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--sage-light); color: var(--moss); white-space: nowrap; }
+.mesa-front-tag.mesa { background: #16283c; color: var(--cream); }
+.mesa-initial { background: #16283c !important; color: var(--cream) !important; }
+.mesa-form, .mesa-form * { box-sizing: border-box; }
+.mesa-form input, .mesa-form textarea, .mesa-form select { width: 100%; min-width: 0; }
+.mesa-grid2 > label { min-width: 0; }
