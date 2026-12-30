@@ -1401,20 +1401,17 @@
                 <p class="staff-notes">${sanitizeHtml(member.notes)}</p>
               ` : ''}
 
-              <div class="staff-contacts-row">
+              <div class="staff-card-actions">
                 ${member.whatsapp ? `
-                  <a class="staff-contact-link wa" href="https://wa.me/${waClean}" target="_blank" rel="noopener noreferrer">
-                    <i data-lucide="message-circle"></i> <span>WhatsApp</span>
+                  <a class="client-action whatsapp-action" href="https://wa.me/${waClean}" target="_blank" rel="noopener noreferrer" title="WhatsApp">
+                    <i data-lucide="message-circle"></i>
                   </a>
                 ` : ''}
                 ${member.email ? `
-                  <a class="staff-contact-link email" href="mailto:${sanitizeHtml(member.email)}">
-                    <i data-lucide="mail"></i> <span>E-mail</span>
+                  <a class="client-action" href="mailto:${sanitizeHtml(member.email)}" title="E-mail">
+                    <i data-lucide="mail"></i>
                   </a>
                 ` : ''}
-              </div>
-
-              <div class="staff-card-actions">
                 ${locked ? '' : `
                   <button class="client-action" type="button" data-edit-staff="${member.id}" title="Editar dados">
                     <i data-lucide="pencil"></i>
