@@ -26,7 +26,8 @@
     return el;
   }
   const body = (id) => panel(id).querySelector('.mesa-body');
-  const open = (id) => { panel(id).hidden = false; if (window.lucide) window.lucide.createIcons(); };
+  let zTop = 40;
+  const open = (id) => { const el = panel(id); el.style.zIndex = ++zTop; el.hidden = false; if (window.lucide) window.lucide.createIcons(); };
 
   async function loadAll() {
     const client = sb(); if (!client) return;
@@ -45,13 +46,13 @@
   function buildMesaHome() {
     if (mesaHomeEls) return mesaHomeEls;
     const quick = document.createElement('section');
-    quick.className = 'quick-actions';
+    quick.className = 'quick-actions mesa-quick';
     quick.innerHTML = `
         <button class="quick-action primary" type="button" data-mesa-new-event><span class="quick-icon"><i data-lucide="calendar-plus"></i></span><span>Novo evento</span></button>
         <button class="quick-action" type="button" data-mesa-people="guest"><span class="quick-icon"><i data-lucide="user-plus"></i></span><span>Novo convidado</span></button>
         <button class="quick-action" type="button" data-mesa-people="speaker"><span class="quick-icon"><i data-lucide="mic"></i></span><span>Novo palestrante</span></button>`;
     const grid = document.createElement('div');
-    grid.className = 'module-grid';
+    grid.className = 'module-grid mesa-grid';
     grid.innerHTML = `
         <button class="module-card card-orcamentos" type="button" data-mesa-events><span class="module-icon"><i data-lucide="utensils"></i></span><span class="module-text"><strong>Eventos</strong><small>Temas e noites à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
         <button class="module-card card-clientes" type="button" data-mesa-people="guest"><span class="module-icon"><i data-lucide="users-round"></i></span><span class="module-text"><strong>Convidados</strong><small>Quem senta à mesa</small></span><i class="module-arrow" data-lucide="arrow-up-right"></i></button>
@@ -278,25 +279,64 @@
       ['Capacidade', capacity ? `${capacity} convidados` : null],
       ['Comidas', event.foods], ['Programação', event.program], ['Observações', event.notes],
     ].filter(([, val]) => val);
-    const el = panel('mesa-event-detail', event.theme, 'EVENTO À MESA');
-    el.querySelector('h2').textContent = event.theme;
+    const el = panel('mesa-event-detail', 'Gestão do Evento', 'PLENITUDE À MESA');
+    el.querySelector('h2').textContent = 'Gestão do Evento';
+    const card = (title, icon, rows) => `<div class="overview-card"><h4><span><i data-lucide="${icon}" style="width:14px;display:inline-block;vertical-align:middle;color:var(--gold);"></i> ${title}</span></h4>${rows}</div>`;
+    const row = (k, v) => v ? `<div class="detail-row" style="padding:6px 0;"><span>${k}</span><strong>${esc(v)}</strong></div>` : '';
     body('mesa-event-detail').innerHTML = `
-      <div class="mesa-info">${info.map(([k, val]) => `<div><small>${k}</small><span>${esc(val)}</span></div>`).join('')}</div>
-      <button class="client-action-button mesa-add" type="button" data-edit><span>Editar evento</span></button>
-      <h3 class="mesa-subtitle">Palestrantes (${state.links.speakers.length})</h3>
-      <div class="client-list">${state.links.speakers.map((l) => `
-        <div class="client-row"><span class="client-initial">${esc(person(l.person_id)?.name?.[0] || '?')}</span>
-        <span class="client-details"><strong>${esc(person(l.person_id)?.name || '')}</strong><span>${esc(l.topic || '')}</span></span>
-        <button class="icon-button" type="button" data-unlink-speaker="${l.person_id}" aria-label="Remover"><i data-lucide="x"></i></button></div>`).join('') || '<p class="field-hint">Nenhum palestrante ainda.</p>'}</div>
-      <button class="client-action-button mesa-add" type="button" data-add-speaker><span>Adicionar palestrante</span></button>
-      <h3 class="mesa-subtitle">Convidados (${state.links.guests.length}${capacity ? ` de ${capacity}` : ''})</h3>
-      <div class="client-list">${[...state.links.guests].sort((a, b) => (a.table_number || 99) - (b.table_number || 99)).map((l) => `
-        <div class="client-row"><span class="client-initial">${esc(person(l.person_id)?.name?.[0] || '?')}</span>
-        <span class="client-details"><strong>${esc(person(l.person_id)?.name || '')}</strong><span>${l.table_number ? `Mesa ${l.table_number}` : 'Sem mesa definida'}</span></span>
-        <button class="icon-button" type="button" data-unlink-guest="${l.person_id}" aria-label="Remover"><i data-lucide="x"></i></button></div>`).join('') || '<p class="field-hint">Nenhum convidado ainda.</p>'}</div>
-      <button class="client-action-button mesa-add" type="button" data-add-guest><span>Adicionar convidado</span></button>`;
+      <div class="event-detail-hero">
+        <h3>${esc(event.theme)}</h3>
+        <div class="hero-meta-grid">
+          <div class="hero-meta-item"><i data-lucide="calendar"></i><span>${esc(fmtDate(event.event_date))}${event.event_time ? ` às <strong>${fmtTime(event.event_time)}</strong>` : ''}</span>
+          ${countdown(event.event_date) ? `<span style="background:rgba(255,255,255,.2);padding:2px 6px;border-radius:3px;font-weight:bold;font-size:9px;">${countdown(event.event_date)}</span>` : ''}</div>
+          ${event.venue ? `<div class="hero-meta-item"><i data-lucide="map-pin"></i><span>${esc(event.venue)}</span></div>` : ''}
+          ${event.colors ? `<div class="hero-meta-item"><i data-lucide="palette"></i><span>${esc(event.colors)}</span></div>` : ''}
+        </div>
+        <div class="event-hero-actions">
+          <div class="status-pill-group">
+            <button class="status-btn ${event.status === 'planned' ? 'active' : ''}" type="button" data-mesa-status="planned">Planejado</button>
+            <button class="status-btn ${event.status === 'done' ? 'active' : ''}" type="button" data-mesa-status="done">Realizado</button>
+            <button class="status-btn ${event.status === 'cancelled' ? 'active' : ''}" type="button" data-mesa-status="cancelled">Cancelado</button>
+          </div>
+          <div class="hero-action-buttons"><button class="hero-action-btn" type="button" data-edit><i data-lucide="pencil"></i><span>Editar</span></button></div>
+        </div>
+      </div>
+      <div class="event-detail-tabs" role="tablist">
+        <button class="event-tab-btn active" type="button" data-mesa-tab="overview"><i data-lucide="info"></i><span>Visão geral</span></button>
+        <button class="event-tab-btn" type="button" data-mesa-tab="speakers"><i data-lucide="mic"></i><span>Palestrantes</span></button>
+        <button class="event-tab-btn" type="button" data-mesa-tab="guests"><i data-lucide="users"></i><span>Convidados</span></button>
+      </div>
+      <div class="event-tab-content" data-mesa-tab-content="overview"><div class="overview-grid">
+        ${card('A noite', 'utensils', row('Tema', event.theme) + row('Cores', event.colors) + row('Mesas-postas', event.tables_count) + row('Convidados por mesa', event.guests_per_table) + row('Capacidade', capacity ? `${capacity} convidados` : null) + row('Convidados confirmados', state.links.guests.length))}
+        ${card('Comidas', 'chef-hat', event.foods ? `<p class="field-hint" style="white-space:pre-line;">${esc(event.foods)}</p>` : '<p class="field-hint">Nada anotado ainda.</p>')}
+        ${card('Programação', 'clipboard-check', event.program ? `<p class="field-hint" style="white-space:pre-line;">${esc(event.program)}</p>` : '<p class="field-hint">Nada anotado ainda.</p>')}
+        ${event.notes ? card('Observações', 'notebook-pen', `<p class="field-hint" style="white-space:pre-line;">${esc(event.notes)}</p>`) : ''}
+      </div></div>
+      <div class="event-tab-content" data-mesa-tab-content="speakers" hidden>
+        <div class="client-list">${state.links.speakers.map((l) => `
+          <div class="client-row"><span class="client-initial">${esc(person(l.person_id)?.name?.[0] || '?')}</span>
+          <span class="client-details"><strong>${esc(person(l.person_id)?.name || '')}</strong><span>${esc(l.topic || '')}</span></span>
+          <button class="icon-button" type="button" data-unlink-speaker="${l.person_id}" aria-label="Remover"><i data-lucide="x"></i></button></div>`).join('') || '<p class="field-hint">Nenhum palestrante ainda.</p>'}</div>
+        <button class="client-action-button mesa-add" type="button" data-add-speaker><span>Adicionar palestrante</span></button>
+      </div>
+      <div class="event-tab-content" data-mesa-tab-content="guests" hidden>
+        <p class="field-hint">${state.links.guests.length} convidado(s)${capacity ? ` de ${capacity} lugares` : ''}.</p>
+        <div class="client-list">${[...state.links.guests].sort((a, b) => (a.table_number || 99) - (b.table_number || 99)).map((l) => `
+          <div class="client-row"><span class="client-initial">${esc(person(l.person_id)?.name?.[0] || '?')}</span>
+          <span class="client-details"><strong>${esc(person(l.person_id)?.name || '')}</strong><span>${l.table_number ? `Mesa ${l.table_number}` : 'Sem mesa definida'}</span></span>
+          <button class="icon-button" type="button" data-unlink-guest="${l.person_id}" aria-label="Remover"><i data-lucide="x"></i></button></div>`).join('') || '<p class="field-hint">Nenhum convidado ainda.</p>'}</div>
+        <button class="client-action-button mesa-add" type="button" data-add-guest><span>Adicionar convidado</span></button>
+      </div>`;
     const b = body('mesa-event-detail');
     b.querySelector('[data-edit]').addEventListener('click', () => eventForm(event));
+    b.querySelectorAll('[data-mesa-tab]').forEach((btn) => btn.addEventListener('click', () => {
+      b.querySelectorAll('[data-mesa-tab]').forEach((x) => x.classList.toggle('active', x === btn));
+      b.querySelectorAll('[data-mesa-tab-content]').forEach((c) => { c.hidden = c.dataset.mesaTabContent !== btn.dataset.mesaTab; });
+    }));
+    b.querySelectorAll('[data-mesa-status]').forEach((btn) => btn.addEventListener('click', async () => {
+      await sb().from('mesa_events').update({ status: btn.dataset.mesaStatus }).eq('id', id);
+      eventDetail(id);
+    }));
     b.querySelector('[data-add-speaker]').addEventListener('click', () => linkForm('speaker'));
     b.querySelector('[data-add-guest]').addEventListener('click', () => linkForm('guest'));
     b.querySelectorAll('[data-unlink-guest]').forEach((btn) => btn.addEventListener('click', async () => {
@@ -458,6 +498,15 @@
       if (nav && state.front === 'mesa') { e.stopPropagation(); e.preventDefault(); agenda(); }
     }, true);
     applyFront();
+    // Ao fechar Configurações e voltar ao início, o destaque da barra
+    // inferior volta para Início.
+    const settings = document.getElementById('settings-panel');
+    if (settings) new MutationObserver(() => {
+      if (settings.hidden) {
+        document.querySelectorAll('.nav-item').forEach((i) =>
+          i.classList.toggle('active', i.dataset.nav === 'Início'));
+      }
+    }).observe(settings, { attributes: true, attributeFilter: ['hidden'] });
   });
 
   window.plenitudeMesa = { applyFront, agenda };
