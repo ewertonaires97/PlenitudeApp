@@ -1913,3 +1913,11 @@ body[data-front="mesa"] { --moss: #16283c; --moss-deep: #0f1d2c; --sage: #8fa3b8
 .mesa-form input, .mesa-form textarea, .mesa-form select { width: 100%; min-width: 0; }
 .mesa-grid2 > label { min-width: 0; }
 .quick-actions[hidden], .module-grid[hidden] { display: none !important; }
+body[data-front="mesa"] .quick-actions:not(.mesa-quick),
+body[data-front="mesa"] .module-grid:not(.mesa-grid),
+body:not([data-front="mesa"]) .mesa-quick,
+body:not([data-front="mesa"]) .mesa-grid { display: none !important; }
+.event-date-box.front-realizacoes { background: #dfe5d8; color: #24382e; }
+body[data-front="mesa"] #settings-panel [data-settings-goto="menu-categories"],
+body[data-front="mesa"] #push-settings-row,
+body[data-front="mesa"] #push-test-row { display: none !important; }
