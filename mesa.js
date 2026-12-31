@@ -75,7 +75,7 @@
     const name = document.querySelector('.brand-name');
     if (name) name.innerHTML = mesa ? 'Plenitude <strong>à Mesa</strong>' : 'Plenitude <strong>Realizações</strong>';
     const mark = document.querySelector('.topbar .brand-mark');
-    if (mark) mark.textContent = mesa ? 'PM' : 'PR';
+    if (mark) { mark.classList.toggle('brand-logo', !mesa); mark.innerHTML = mesa ? 'PM' : '<img src="icons/logo-realizacoes.svg" alt="" />'; }
     const desc = document.querySelector('.welcome-copy p:last-child');
     if (desc) desc.textContent = mesa
       ? 'Mesas-postas preparadas com carinho para evangelizar.'
@@ -111,7 +111,7 @@
       el.className = 'front-switch';
       el.innerHTML = `<div class="front-switch-card" role="dialog" aria-label="Trocar de frente">
         <p class="front-switch-title">Trocar de frente</p>
-        <button type="button" data-front="realizacoes"><span class="brand-mark">PR</span><span><strong>Plenitude Realizações</strong><small>Eventos, orçamentos e financeiro</small></span><i data-lucide="check" class="front-check"></i></button>
+        <button type="button" data-front="realizacoes"><span class="brand-mark brand-logo"><img src="icons/logo-realizacoes.svg" alt="" /></span><span><strong>Plenitude Realizações</strong><small>Eventos, orçamentos e financeiro</small></span><i data-lucide="check" class="front-check"></i></button>
         <button type="button" data-front="mesa"><span class="brand-mark mesa-mark">PM</span><span><strong>Plenitude à Mesa</strong><small>Mesas-postas de evangelização</small></span><i data-lucide="check" class="front-check"></i></button>
       </div>`;
       document.body.appendChild(el);
