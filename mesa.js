@@ -49,8 +49,8 @@
     quick.className = 'quick-actions mesa-quick';
     quick.innerHTML = `
         <button class="quick-action primary" type="button" data-mesa-new-event><span class="quick-icon"><i data-lucide="calendar-plus"></i></span><span>Novo evento</span></button>
-        <button class="quick-action" type="button" data-mesa-people="guest"><span class="quick-icon"><i data-lucide="user-plus"></i></span><span>Novo convidado</span></button>
-        <button class="quick-action" type="button" data-mesa-people="speaker"><span class="quick-icon"><i data-lucide="mic"></i></span><span>Novo palestrante</span></button>`;
+        <button class="quick-action" type="button" data-mesa-new-person="guest"><span class="quick-icon"><i data-lucide="user-plus"></i></span><span>Novo convidado</span></button>
+        <button class="quick-action" type="button" data-mesa-new-person="speaker"><span class="quick-icon"><i data-lucide="mic"></i></span><span>Novo palestrante</span></button>`;
     const grid = document.createElement('div');
     grid.className = 'module-grid mesa-grid';
     grid.innerHTML = `
@@ -317,7 +317,7 @@
           <div class="client-row"><span class="client-initial">${esc(person(l.person_id)?.name?.[0] || '?')}</span>
           <span class="client-details"><strong>${esc(person(l.person_id)?.name || '')}</strong><span>${esc(l.topic || '')}</span></span>
           <button class="icon-button" type="button" data-unlink-speaker="${l.person_id}" aria-label="Remover"><i data-lucide="x"></i></button></div>`).join('') || '<p class="field-hint">Nenhum palestrante ainda.</p>'}</div>
-        <button class="client-action-button mesa-add" type="button" data-add-speaker><span>Adicionar palestrante</span></button>
+        <button class="login-button mesa-add" type="button" data-add-speaker><span>Adicionar palestrante</span><i data-lucide="plus"></i></button>
       </div>
       <div class="event-tab-content" data-mesa-tab-content="guests" hidden>
         <p class="field-hint">${state.links.guests.length} convidado(s)${capacity ? ` de ${capacity} lugares` : ''}.</p>
@@ -325,7 +325,7 @@
           <div class="client-row"><span class="client-initial">${esc(person(l.person_id)?.name?.[0] || '?')}</span>
           <span class="client-details"><strong>${esc(person(l.person_id)?.name || '')}</strong><span>${l.table_number ? `Mesa ${l.table_number}` : 'Sem mesa definida'}</span></span>
           <button class="icon-button" type="button" data-unlink-guest="${l.person_id}" aria-label="Remover"><i data-lucide="x"></i></button></div>`).join('') || '<p class="field-hint">Nenhum convidado ainda.</p>'}</div>
-        <button class="client-action-button mesa-add" type="button" data-add-guest><span>Adicionar convidado</span></button>
+        <button class="login-button mesa-add" type="button" data-add-guest><span>Adicionar convidado</span><i data-lucide="plus"></i></button>
       </div>`;
     const b = body('mesa-event-detail');
     b.querySelector('[data-edit]').addEventListener('click', () => eventForm(event));
@@ -395,7 +395,7 @@
   function eventCard(i) {
     const d = i.date ? new Date(`${i.date}T12:00:00`) : null;
     return `<article class="event-card" ${i.mesa ? `data-mesa-event="${i.id}" style="cursor:pointer"` : ''}>
-      <div class="event-date-box"><span class="event-day">${d ? d.getDate() : '--'}</span>
+      <div class="event-date-box ${i.mesa ? '' : 'front-realizacoes'}"><span class="event-day">${d ? d.getDate() : '--'}</span>
       <span class="event-month">${d ? MONTHS[d.getMonth()] : '---'}</span>
       ${countdown(i.date) ? `<span class="event-countdown">${countdown(i.date)}</span>` : ''}</div>
       <div class="event-card-body">
@@ -487,7 +487,9 @@
       else if (e.target.closest('[data-mesa-events]')) eventsList();
       else if (e.target.closest('[data-mesa-agenda]')) agenda();
       else if (e.target.closest('[data-mesa-inventory]')) window.plenitudeApp?.openInventory?.();
-      else {
+      else if (e.target.closest('[data-mesa-new-person]')) {
+        personForm(e.target.closest('[data-mesa-new-person]').dataset.mesaNewPerson);
+      } else {
         const p = e.target.closest('[data-mesa-people]');
         if (p) peopleList(p.dataset.mesaPeople);
       }
